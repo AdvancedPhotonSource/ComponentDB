@@ -19,7 +19,6 @@ PAYARA_DOWNLOAD_URL=https://repo1.maven.org/maven2/fish/payara/distributions/pay
 srcDir=$topDir/src
 buildDir=$topDir/build
 binDir=$topDir/bin
-glassfishAutoLoginExpectScript=$binDir/glassfish_auto_login.expect
 javaInstallDir=$topDir/java/$CDB_HOST_ARCH
 if [ ! -z $1 ]; then
     payaraInstallDir=$1
@@ -64,6 +63,14 @@ if [ $skipConfig -ne 0 ]; then
     exit 0
 fi
 
+# Set by setup.sh; all CDB asadmin calls authenticate with this file.
+if [ -z "$CDB_GLASSFISH_ADMIN_PASSWORD_FILE" ]; then
+    echo "CDB_GLASSFISH_ADMIN_PASSWORD_FILE is not set; source setup.sh first."
+    exit 1
+fi
+adminPasswordFile=$CDB_GLASSFISH_ADMIN_PASSWORD_FILE
+ASADMIN_AUTH_CMD="$ASADMIN_CMD --user admin --passwordfile $adminPasswordFile"
+
 # configure directory permissions for app deployment
 # owner/group can execute/read/modify bin files
 # remove privileges from others
@@ -87,17 +94,23 @@ read -p "Enter glassfish admin password: " ADMIN_PASSWORD
 stty $sttyOrig
 echo
 
+# Write the admin password file; umask keeps it private from creation.
+echo "Writing admin password file $adminPasswordFile"
+mkdir -p `dirname $adminPasswordFile` || exit 1
+(umask 077 && printf "AS_ADMIN_PASSWORD=%s\n" "$ADMIN_PASSWORD" > $adminPasswordFile) || exit 1
+chmod 600 $adminPasswordFile
+
 # Payara 6+ ships only domain1, so the production domain is created here.
-# Passwords are passed via a private password file instead of interactive prompts.
+# Master password change uses a throwaway file, not the persistent admin one.
 passwordFile=`mktemp /tmp/$(basename $0).XXXXXX`
 chmod 600 $passwordFile
 trap "rm -f $passwordFile" EXIT
 
 echo "Creating domain $PAYARA_DOMAIN_NAME"
-printf "AS_ADMIN_PASSWORD=%s\n" "$ADMIN_PASSWORD" > $passwordFile
 # Hazelcast's default start port 5900 collides with VNC/macOS Screen Sharing ("Unknown protocol: RFB")
 # and hangs startup, so it must be set before the first start.
-$ASADMIN_CMD --user admin --passwordfile $passwordFile create-domain --checkports=false \
+# --savelogin=false: never write ~/.gfclient/pass, which is shared across hosts on a shared home.
+$ASADMIN_AUTH_CMD create-domain --checkports=false --savelogin=false \
     --domainproperties hazelcast.start.port=$PAYARA_HAZELCAST_START_PORT \
     --keytooloptions "$PAYARA_DN_NAME" $PAYARA_DOMAIN_NAME || exit 1
 
@@ -119,21 +132,6 @@ $KEYTOOL_CMD -list -v -keystore $payaraInstallDir/glassfish/domains/$PAYARA_DOMA
 echo
 echo "Starting glassfish"
 $ASADMIN_CMD start-domain $PAYARA_DOMAIN_NAME
-
-# Store admin password, to enable automatic login to localhost:4848
-#$ASADMIN_CMD --host localhost --port 4848 login
-# Enter admin user name [Enter to accept default]> [Just press Enter]
-# Enter admin password> [e.g. 'myAdminPwd']
-# Login information relevant to admin user name [admin] for host [localhost] and admin port [4848] stored at [~/.gfclient/pass] successfully.
-# Make sure that this file remains protected. Information stored in this file will be used by administration commands to manage associated domain.
-# Command login executed successfully.
-
-# enable auto login
-echo
-echo "Enabling auto login"
-cd `dirname $ASADMIN_CMD`
-# Password passed via env so it isn't written to /tmp or mangled by sed.
-CDB_GLASSFISH_ADMIN_PASSWORD="$ADMIN_PASSWORD" expect $glassfishAutoLoginExpectScript || exit 1
 
 # stop glassfish
 $ASADMIN_CMD stop-domain $PAYARA_DOMAIN_NAME
@@ -191,20 +189,20 @@ $ASADMIN_CMD start-domain $PAYARA_DOMAIN_NAME
 # requests to http://xxx:4848 are redirected to https://xxx:4848
 echo
 echo "Enabling https"
-$ASADMIN_CMD set server-config.network-config.protocols.protocol.admin-listener.security-enabled=true
-$ASADMIN_CMD enable-secure-admin
+$ASADMIN_AUTH_CMD set server-config.network-config.protocols.protocol.admin-listener.security-enabled=true
+$ASADMIN_AUTH_CMD enable-secure-admin
 
 # list current JVM options
 echo
 echo "Current jvm options: "
-$ASADMIN_CMD list-jvm-options
+$ASADMIN_AUTH_CMD list-jvm-options
 
 # change JVM Options
 echo
 echo "Updating jvm options"
-$ASADMIN_CMD delete-jvm-options -Xmx512m
-$ASADMIN_CMD create-jvm-options -Xmx2048m
-$ASADMIN_CMD create-jvm-options -Xms1024m
+$ASADMIN_AUTH_CMD delete-jvm-options -Xmx512m
+$ASADMIN_AUTH_CMD create-jvm-options -Xmx2048m
+$ASADMIN_AUTH_CMD create-jvm-options -Xms1024m
 
 # restart to take effect
 echo
@@ -215,7 +213,7 @@ $ASADMIN_CMD start-domain $PAYARA_DOMAIN_NAME
 # list current JVM options
 echo
 echo "New jvm options: "
-$ASADMIN_CMD --interactive=false list-jvm-options
+$ASADMIN_AUTH_CMD --interactive=false list-jvm-options
 
 # check HTTP response headers (as shown below) to make sure that there are
 # clues as to the server or its version. Look for any mention of
@@ -229,10 +227,10 @@ $ASADMIN_CMD --interactive=false list-jvm-options
 
 echo
 echo "Configuring http headers"
-$ASADMIN_CMD create-jvm-options -Dproduct.name=
-$ASADMIN_CMD set server.network-config.protocols.protocol.http-listener-1.http.xpowered-by=false
-$ASADMIN_CMD set server.network-config.protocols.protocol.http-listener-2.http.xpowered-by=false
-$ASADMIN_CMD set server.network-config.protocols.protocol.admin-listener.http.xpowered-by=false
+$ASADMIN_AUTH_CMD create-jvm-options -Dproduct.name=
+$ASADMIN_AUTH_CMD set server.network-config.protocols.protocol.http-listener-1.http.xpowered-by=false
+$ASADMIN_AUTH_CMD set server.network-config.protocols.protocol.http-listener-2.http.xpowered-by=false
+$ASADMIN_AUTH_CMD set server.network-config.protocols.protocol.admin-listener.http.xpowered-by=false
 
 # check error pages
 # Want to show something other than default 404 page-not-found response
