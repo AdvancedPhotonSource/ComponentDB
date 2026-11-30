@@ -53,7 +53,7 @@ CDB_WAR_FILE=$CDB_CONTEXT_ROOT.war
 JAVA_HOME=$CDB_SUPPORT_DIR/java/$CDB_HOST_ARCH
 
 export AS_JAVA=$JAVA_HOME
-ASADMIN_CMD=$GLASSFISH_DIR/bin/asadmin
+. $CDB_ROOT_DIR/sbin/cdb_asadmin_env.sh
 
 # remove war file from autodeploy directory
 $ASADMIN_CMD undeploy $CDB_CONTEXT_ROOT

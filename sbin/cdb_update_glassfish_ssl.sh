@@ -24,6 +24,8 @@ if [ ! -f ${CDB_ENV_FILE} ]; then
     exit 2
 fi
 . ${CDB_ENV_FILE} > /dev/null
+GLASSFISH_DIR=$CDB_GLASSFISH_DIR
+. $CDB_ROOT_DIR/sbin/cdb_asadmin_env.sh
 
 if [ ! -z "$1" ]; then
     KEY_FILE=$1
@@ -84,13 +86,13 @@ keytool -importkeystore \
 -destkeystore $GLASSFISH_KEYSTORE_PATH \
 -deststorepass $masterPassword
 
-asadmin start-domain $CDB_DOMAIN_NAME
+$ASADMIN_CMD start-domain $CDB_DOMAIN_NAME
 
-asadmin set configs.config.server-config.network-config.protocols.protocol.http-listener-2.ssl.cert-nickname=$SSL_ALIAS
+$ASADMIN_CMD set configs.config.server-config.network-config.protocols.protocol.http-listener-2.ssl.cert-nickname=$SSL_ALIAS
 
 # Restart
-asadmin stop-domain $CDB_DOMAIN_NAME
-asadmin start-domain $CDB_DOMAIN_NAME
+$ASADMIN_CMD stop-domain $CDB_DOMAIN_NAME
+$ASADMIN_CMD start-domain $CDB_DOMAIN_NAME
 
 echo "Removing keystore: $PKCS12_CERT_STORE"
 rm $PKCS12_CERT_STORE 
