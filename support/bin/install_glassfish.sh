@@ -232,9 +232,10 @@ $ASADMIN_AUTH_CMD --interactive=false list-jvm-options
 echo
 echo "Configuring http headers"
 $ASADMIN_AUTH_CMD create-jvm-options -Dproduct.name=
-$ASADMIN_AUTH_CMD set server.network-config.protocols.protocol.http-listener-1.http.xpowered-by=false
-$ASADMIN_AUTH_CMD set server.network-config.protocols.protocol.http-listener-2.http.xpowered-by=false
-$ASADMIN_AUTH_CMD set server.network-config.protocols.protocol.admin-listener.http.xpowered-by=false
+# Payara 7 doesn't resolve the 'server.' alias for network-config; use the config name.
+for listener in http-listener-1 http-listener-2 admin-listener; do
+    $ASADMIN_AUTH_CMD set server-config.network-config.protocols.protocol.$listener.http.xpowered-by=false || exit 1
+done
 
 # check error pages
 # Want to show something other than default 404 page-not-found response
