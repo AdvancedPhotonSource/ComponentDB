@@ -104,7 +104,16 @@ chmod 600 $adminPasswordFile
 # Master password change uses a throwaway file, not the persistent admin one.
 passwordFile=`mktemp /tmp/$(basename $0).XXXXXX`
 chmod 600 $passwordFile
-trap "rm -f $passwordFile" EXIT
+cleanup() {
+    status=$?
+    rm -f $passwordFile
+    # A domain left running on failure holds support files open and breaks the next 'make support' on NFS.
+    if [ $status -ne 0 ]; then
+        echo "Installation failed; stopping domain $PAYARA_DOMAIN_NAME"
+        $ASADMIN_CMD stop-domain $PAYARA_DOMAIN_NAME > /dev/null 2>&1
+    fi
+}
+trap cleanup EXIT
 
 echo "Creating domain $PAYARA_DOMAIN_NAME"
 # Hazelcast's default start port 5900 collides with VNC/macOS Screen Sharing ("Unknown protocol: RFB")

@@ -39,6 +39,15 @@ execute() {
     eval "$@"
 }
 
+# Running processes (e.g. Payara) keep support files open; on NFS rm -rf then leaves
+# directories behind and the new JDK gets nested inside the old one.
+if pgrep -f "$CDB_SUPPORT_DIR/" > /dev/null 2>&1; then
+    echo "Processes are still running from $CDB_SUPPORT_DIR:"
+    pgrep -fl "$CDB_SUPPORT_DIR/" 2>/dev/null || pgrep -f "$CDB_SUPPORT_DIR/"
+    echo "Stop them first (e.g. ./etc/init.d/cdb-glassfish stop) and re-run."
+    exit 1
+fi
+
 echo "Creating new CDB support directory $CDB_SUPPORT_DIR."
 cd `dirname $CDB_SUPPORT_DIR`
 # Copy contents so re-runs refresh scripts instead of nesting a stale support/ copy.

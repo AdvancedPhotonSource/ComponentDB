@@ -60,6 +60,11 @@ rm -rf jdk-*
 echo "Installing JDK $JAVA_VERSION ($temurinOs/$temurinArch)"
 tar zxf $srcDir/$javaFileName || exit 1
 rm -rf $javaInstallDir
+# A leftover dir (files in use, e.g. NFS .nfs* files) would make mv nest the JDK inside it.
+if [ -e $javaInstallDir ]; then
+    echo "Error: could not remove $javaInstallDir; stop processes using it (e.g. Payara) and re-run."
+    exit 1
+fi
 mkdir -p `dirname $javaInstallDir`
 # macOS tarballs nest the JDK under Contents/Home; flatten so java/$CDB_HOST_ARCH/bin works everywhere.
 if [ -d jdk-*/Contents/Home ]; then
