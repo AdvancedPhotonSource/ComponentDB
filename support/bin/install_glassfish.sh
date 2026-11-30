@@ -119,7 +119,6 @@ $KEYTOOL_CMD -list -v -keystore $payaraInstallDir/glassfish/domains/$PAYARA_DOMA
 echo
 echo "Starting glassfish"
 $ASADMIN_CMD start-domain $PAYARA_DOMAIN_NAME
-tmpFile=/tmp/`basename $0`.`id -u`.tmp
 
 # Store admin password, to enable automatic login to localhost:4848
 #$ASADMIN_CMD --host localhost --port 4848 login
@@ -132,14 +131,12 @@ tmpFile=/tmp/`basename $0`.`id -u`.tmp
 # enable auto login
 echo
 echo "Enabling auto login"
-eval "cat $glassfishAutoLoginExpectScript | sed 's?ADMIN_PASSWORD?$ADMIN_PASSWORD?' > $tmpFile"
-chmod a+x $tmpFile
 cd `dirname $ASADMIN_CMD`
-$tmpFile
+# Password passed via env so it isn't written to /tmp or mangled by sed.
+CDB_GLASSFISH_ADMIN_PASSWORD="$ADMIN_PASSWORD" expect $glassfishAutoLoginExpectScript || exit 1
 
 # stop glassfish
 $ASADMIN_CMD stop-domain $PAYARA_DOMAIN_NAME
-rm -f $tmpFile
 
 # inspect keystore
 echo

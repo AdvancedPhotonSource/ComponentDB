@@ -1,17 +1,32 @@
 #!/usr/bin/env expect
 
+# Stores admin credentials in ~/.gfclient/pass; password comes from env CDB_GLASSFISH_ADMIN_PASSWORD.
 
-set timeout 1
+# Payara 7 asadmin on Java 25 can take several seconds to show each prompt.
+set timeout 60
+# Dumb terminal stops JLine's escape-sequence queries from garbling the prompts.
+set env(TERM) dumb
 
 spawn ./asadmin --host localhost --port 4848 login
 
-# Enter admin user name [Enter to accept default]> [Just press Enter]
-# Enter admin password> [e.g. 'myAdminPwd']
-expect ">"
-send "\r"
+expect {
+    "admin user name" { send "\r" }
+    timeout { puts "\nTimed out waiting for admin user name prompt"; exit 1 }
+    eof { puts "\nasadmin login exited before user name prompt"; exit 1 }
+}
 
-expect "admin password> "
-send "ADMIN_PASSWORD\r"
+expect {
+    "admin password>" { send -- "$env(CDB_GLASSFISH_ADMIN_PASSWORD)\r" }
+    timeout { puts "\nTimed out waiting for admin password prompt"; exit 1 }
+    eof { puts "\nasadmin login exited before password prompt"; exit 1 }
+}
 
-interact
+expect {
+    "executed successfully" {}
+    timeout { puts "\nTimed out waiting for login to complete"; exit 1 }
+    eof {}
+}
 
+expect eof
+lassign [wait] pid spawnid oserr status
+exit $status
