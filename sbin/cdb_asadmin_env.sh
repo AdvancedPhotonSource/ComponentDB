@@ -21,8 +21,7 @@ fi
 
 if [ ! -f "$CDB_GLASSFISH_ADMIN_PASSWORD_FILE" ]; then
     >&2 echo "Payara admin password file $CDB_GLASSFISH_ADMIN_PASSWORD_FILE not found."
-    >&2 echo "It is created by 'make support'; to create it manually:"
-    >&2 echo "    (umask 077 && printf 'AS_ADMIN_PASSWORD=%s\\n' '<admin password>' > $CDB_GLASSFISH_ADMIN_PASSWORD_FILE)"
+    >&2 echo "It is created by 'make support'."
     exit 1
 fi
 

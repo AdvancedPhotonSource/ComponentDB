@@ -33,7 +33,7 @@ cd $DESIRED_CDB_INSTALL_DIRECTORY
 git clone https://github.com/AdvancedPhotonSource/ComponentDB.git
 # Navigate inside the distribution. 
 cd ComponentDB
-# Build support needed for the application
+# Build support needed for the application (prompts for the Payara master and admin passwords)
 make support
 # load enviornment variables with new support built. 
 source setup.sh    
@@ -56,6 +56,12 @@ echo "https://`hostname`:8181/cdb"
 # Valid SSL certificates can also be applied using the following command:
 # ./sbin/cdb_update_glassfish_ssl.sh KEY_FILE CRT_FILE # NOTE, this will prompt for the master password set during the `make support` step. 
 ```
+
+**Payara admin password:** `make support` saves the admin password to a per-deployment file,
+`$CDB_INSTALL_DIR/etc/glassfish.admin.<short-hostname>.passwd` (owner-only), and the `make`/`sbin`
+scripts pass it to `asadmin`. Nothing is stored in `~/.gfclient`, so deployments sharing a home
+directory don't overwrite each other's login. To use a different location, export
+`CDB_GLASSFISH_ADMIN_PASSWORD_FILE` before sourcing `setup.sh` and running `make support`.
 
 **Troubleshooting:**
 
