@@ -93,9 +93,9 @@ Restart application to reset any caches for `item_project`.
 See [docs/update/README.md](docs/update/README.md) for the full procedure, including
 how to skip multiple releases at once.
 
-> **Upgrading from 3.19.x or earlier to 3.20.0 or later:** the platform moved to Payara 7 and Java 25.
+> **Upgrading from 3.18.x or earlier to 3.19.0 or later:** the platform moved to Payara 7 and Java 25.
 > Rebuild the support software first and reconfigure the new Payara domain; see
-> [Rebuilding Support Software](docs/update/README.md#rebuilding-support-software-rarely-needed).
+> [docs/update/v3.19.x.md](docs/update/v3.19.x.md).
 
 Summary, upgrading to 3.18.0:
 ```sh
