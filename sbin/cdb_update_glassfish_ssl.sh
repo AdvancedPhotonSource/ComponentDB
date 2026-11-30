@@ -34,7 +34,7 @@ else
     exit 2
 fi
 
-if [ ! -z "$1" ]; then
+if [ ! -z "$2" ]; then
     CRT_FILE=$2
 else
     >&2 echo "Please provide a crt file input."
@@ -45,7 +45,7 @@ echo -n "Please enter the master password for glassfish: "
 read -s masterPassword
 echo ""; 
 
-if [ -z $masterPassword ]; then
+if [ -z "$masterPassword" ]; then
     >&2 echo "A master password must be provided"
     exit 2
 fi
@@ -61,38 +61,46 @@ else
     GLASSFISH_KEYSTORE_TYPE=jks
 fi
 
-# Test entered password
-failed=0
-keytool -list -v -keystore $GLASSFISH_KEYSTORE_PATH --storepass $masterPassword > /dev/null || failed=1
+KEYTOOL_CMD=$AS_JAVA/bin/keytool
+# Pass the password via env so it doesn't show up in ps output.
+export CDB_SSL_MASTER_PASSWORD="$masterPassword"
 
-if [ $failed == 1 ]; then
+# Test entered password
+if ! $KEYTOOL_CMD -list -keystore $GLASSFISH_KEYSTORE_PATH -storepass:env CDB_SSL_MASTER_PASSWORD > /dev/null; then
     >&2 echo "The password entered was incorrect"
     exit 2
 fi
 
-PKCS12_CERT_STORE="/tmp/${RANDOM}cert.pkcs12"
 SSL_ALIAS="cdbcert"
+# Private, unpredictable temp file: it holds the private key.
+PKCS12_CERT_STORE=`mktemp /tmp/cdbcert.XXXXXX` || exit 1
+chmod 600 $PKCS12_CERT_STORE
+trap "rm -f $PKCS12_CERT_STORE" EXIT
 
-echo "Creating keystore: $PKCS12_CERT_STORE"
-openssl pkcs12 -export -in $CRT_FILE -inkey $KEY_FILE -out $PKCS12_CERT_STORE -name $SSL_ALIAS -passout pass:$masterPassword
+echo "Creating temporary keystore"
+openssl pkcs12 -export -in $CRT_FILE -inkey $KEY_FILE -out $PKCS12_CERT_STORE -name $SSL_ALIAS \
+    -passout env:CDB_SSL_MASTER_PASSWORD || exit 1
 
-keytool -keystore $GLASSFISH_KEYSTORE_PATH -delete -alias $SSL_ALIAS -storepass $masterPassword
+# Replace a previously imported certificate, if any.
+if $KEYTOOL_CMD -list -alias $SSL_ALIAS -keystore $GLASSFISH_KEYSTORE_PATH -storepass:env CDB_SSL_MASTER_PASSWORD > /dev/null 2>&1; then
+    $KEYTOOL_CMD -delete -alias $SSL_ALIAS -keystore $GLASSFISH_KEYSTORE_PATH -storepass:env CDB_SSL_MASTER_PASSWORD || exit 1
+fi
 
-keytool -importkeystore \
--srckeystore $PKCS12_CERT_STORE \
--srcstoretype pkcs12 \
--srcstorepass $masterPassword \
--deststoretype $GLASSFISH_KEYSTORE_TYPE \
--destkeystore $GLASSFISH_KEYSTORE_PATH \
--deststorepass $masterPassword
+$KEYTOOL_CMD -importkeystore -noprompt \
+    -srckeystore $PKCS12_CERT_STORE \
+    -srcstoretype pkcs12 \
+    -srcstorepass:env CDB_SSL_MASTER_PASSWORD \
+    -deststoretype $GLASSFISH_KEYSTORE_TYPE \
+    -destkeystore $GLASSFISH_KEYSTORE_PATH \
+    -deststorepass:env CDB_SSL_MASTER_PASSWORD || exit 1
 
-$ASADMIN_CMD start-domain $CDB_DOMAIN_NAME
+# start-domain on an already running domain launches a second instance that hangs; only start if stopped.
+if ! $ASADMIN_CMD list-domains 2>/dev/null | grep -q "^$CDB_DOMAIN_NAME running"; then
+    $ASADMIN_CMD start-domain $CDB_DOMAIN_NAME || exit 1
+fi
 
-$ASADMIN_CMD set configs.config.server-config.network-config.protocols.protocol.http-listener-2.ssl.cert-nickname=$SSL_ALIAS
+$ASADMIN_CMD set configs.config.server-config.network-config.protocols.protocol.http-listener-2.ssl.cert-nickname=$SSL_ALIAS || exit 1
 
-# Restart
-$ASADMIN_CMD stop-domain $CDB_DOMAIN_NAME
-$ASADMIN_CMD start-domain $CDB_DOMAIN_NAME
-
-echo "Removing keystore: $PKCS12_CERT_STORE"
-rm $PKCS12_CERT_STORE 
+# Restart so the listener picks up the new certificate.
+$ASADMIN_CMD restart-domain $CDB_DOMAIN_NAME || exit 1
+echo "SSL certificate $SSL_ALIAS installed."
