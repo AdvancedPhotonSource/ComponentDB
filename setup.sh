@@ -77,6 +77,10 @@ if [ ! -d $CDB_SUPPORT_DIR ]; then
     #unset CDB_SUPPORT_DIR
 else
     export CDB_GLASSFISH_DIR=$CDB_SUPPORT_DIR/payara/$CDB_HOST_ARCH
+    # Pin asadmin to the support JDK; another java on PATH (e.g. conda's) breaks Payara 7.
+    if [ -d $CDB_SUPPORT_DIR/java/$CDB_HOST_ARCH ]; then
+        export AS_JAVA=$CDB_SUPPORT_DIR/java/$CDB_HOST_ARCH
+    fi
 fi
 
 # Add to path only if directory exists.
