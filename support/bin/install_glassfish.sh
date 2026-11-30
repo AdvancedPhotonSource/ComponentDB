@@ -199,10 +199,14 @@ $ASADMIN_AUTH_CMD list-jvm-options
 
 # change JVM Options
 echo
-echo "Updating jvm options"
-$ASADMIN_AUTH_CMD delete-jvm-options -Xmx512m
-$ASADMIN_AUTH_CMD create-jvm-options -Xmx2048m
-$ASADMIN_AUTH_CMD create-jvm-options -Xms1024m
+echo "Updating jvm options: -Xmx$PAYARA_HEAP_MAX -Xms$PAYARA_HEAP_MIN"
+# Remove whatever heap options the template ships; duplicates would make the effective value ambiguous.
+# '--' stops asadmin from parsing the -X value as its own option.
+for heapOption in `$ASADMIN_AUTH_CMD list-jvm-options | awk '/^-Xm[sx]/ {print $1}'`; do
+    $ASADMIN_AUTH_CMD delete-jvm-options -- $heapOption || exit 1
+done
+$ASADMIN_AUTH_CMD create-jvm-options -- -Xmx$PAYARA_HEAP_MAX || exit 1
+$ASADMIN_AUTH_CMD create-jvm-options -- -Xms$PAYARA_HEAP_MIN || exit 1
 
 # restart to take effect
 echo
@@ -257,9 +261,9 @@ $ASADMIN_AUTH_CMD set server.network-config.protocols.protocol.admin-listener.ht
 # $ASADMIN_CMD disable-secure-admin
 
 # restore default JVM Options
-# $ASADMIN_CMD delete-jvm-options -- -Xmx2048m
+# $ASADMIN_CMD delete-jvm-options -- -Xmx$PAYARA_HEAP_MAX
 # $ASADMIN_CMD create-jvm-options -- -Xmx512m
-# $ASADMIN_CMD delete-jvm-options -- -Xms1024m
+# $ASADMIN_CMD delete-jvm-options -- -Xms$PAYARA_HEAP_MIN
 
 # stop server after install
 echo "Stopping glassfish"
