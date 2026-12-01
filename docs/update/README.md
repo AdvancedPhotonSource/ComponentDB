@@ -98,9 +98,9 @@ Support software (Payara, Java, Python, etc. under `support-<hostname>/`) almost
 needs rebuilding for a routine update. Skip this unless the release notes for a
 version you're passing through explicitly call out a Payara/Java/Python change.
 ~~~~
-rm -rf support-`hostname -s`
+rm -rf $CDB_INSTALL_DIR/support-`hostname -s`
 # or, to keep the old one around:
-mv support-`hostname -s` support-`hostname -s`-<OLD_VERSION>
+mv $CDB_INSTALL_DIR/support-`hostname -s` $CDB_INSTALL_DIR/support-`hostname -s`-<OLD_VERSION>
 make support
 ~~~~
 
@@ -112,7 +112,7 @@ migrated: JDBC pool, SSL certificate, MQTT connector, and any manual domain twea
 set up again on the new `production` domain.
 ~~~~
 ./etc/init.d/cdb-glassfish stop          # stop the old Payara 5 domain
-mv support-`hostname -s` support-`hostname -s`-<OLD_VERSION>   # keep it until verified
+mv $CDB_INSTALL_DIR/support-`hostname -s` $CDB_INSTALL_DIR/support-`hostname -s`-<OLD_VERSION>   # keep until verified
 make support                             # prompts for new master and admin passwords
 source setup.sh
 # ...apply SQL updates (step 2 above)...
