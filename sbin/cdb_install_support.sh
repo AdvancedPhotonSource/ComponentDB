@@ -39,6 +39,8 @@ execute() {
     eval "$@"
 }
 
+. $MY_DIR/cdb_support_copy.sh
+
 # Running processes (e.g. Payara) keep support files open; on NFS rm -rf then leaves
 # directories behind and the new JDK gets nested inside the old one.
 if pgrep -f "$CDB_SUPPORT_DIR/" > /dev/null 2>&1; then
@@ -50,9 +52,7 @@ fi
 
 echo "Creating new CDB support directory $CDB_SUPPORT_DIR."
 cd `dirname $CDB_SUPPORT_DIR`
-# Copy contents so re-runs refresh scripts instead of nesting a stale support/ copy.
-execute mkdir -p $CDB_SUPPORT_DIR
-execute cp -R $CDB_ROOT_DIR/support/. $CDB_SUPPORT_DIR
+cdb_copy_support
 
 cd $CDB_SUPPORT_DIR
 echo "Building support in $PWD"

@@ -17,9 +17,11 @@ execute() {
     eval "$@"
 }
 
+. $MY_DIR/cdb_support_copy.sh
+
 echo "Creating new CDB support directory $CDB_SUPPORT_DIR."
 cd `dirname $CDB_SUPPORT_DIR`
-execute cp -R $CDB_ROOT_DIR/support/* $CDB_SUPPORT_DIR
+cdb_copy_support
 
 cd $CDB_SUPPORT_DIR
 execute $CDB_SUPPORT_DIR/bin/install_netbeans.sh

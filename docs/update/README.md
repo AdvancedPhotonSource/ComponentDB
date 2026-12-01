@@ -126,6 +126,9 @@ make deploy-web-portal
 Notes:
 - `make support` downloads Eclipse Temurin and Payara from the internet; versions are
   set in `support/bin/versions.sh`.
+- `support/` is now the `cdb-bely-support` submodule, which release tarballs leave empty.
+  The first `make support` fetches it with `git` (tag in `etc/support.version`), so the
+  host needs `git` and access to GitHub.
 - The new domain runs the Payara data grid (Hazelcast) on ports 4900 and 6900; block
   them in the firewall if the host is reachable from untrusted networks.
 - Keystores are now PKCS12 (`keystore.p12`, `cacerts.p12`);

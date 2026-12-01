@@ -17,6 +17,7 @@ apt-get install wget gcc git make cmake build-essential libcurses-ocaml-dev curl
 - mariadb: 10.5.22
 - Payara 7 (Jakarta EE 11) and Java 25 LTS (Eclipse Temurin) on Linux x86_64; macOS (Intel and Apple Silicon) is supported for development.
 - Other dependencies are automatically downloaded and installed when running `make support` command. Their versions are set in `support/bin/versions.sh` and can be overridden from the environment, e.g. `PAYARA_VERSION=... make support`.
+- `support/` is the [cdb-bely-support](https://github.com/AdvancedPhotonSource/cdb-bely-support) git submodule, shared with BELY. Clone with `--recurse-submodules`; otherwise `make support` fetches it itself (`git submodule update --init` in a clone, or a `git clone` of the tag in `etc/support.version` for a release tarball), which needs `git` and GitHub access.
 
 
 # Deployment
@@ -30,7 +31,7 @@ Below are the steps to be followed to deploy an installation of CDB. These steps
 mkdir $DESIRED_CDB_INSTALL_DIRECTORY
 cd $DESIRED_CDB_INSTALL_DIRECTORY 
 # get the distribution of Component DB (Alternativelly download a release zip and unzip it). 
-git clone https://github.com/AdvancedPhotonSource/ComponentDB.git
+git clone --recurse-submodules https://github.com/AdvancedPhotonSource/ComponentDB.git
 # Navigate inside the distribution. 
 cd ComponentDB
 # Build support needed for the application (prompts for the Payara master and admin passwords)
@@ -147,7 +148,9 @@ For detailed development instructions please refer to our [developers guide](htt
 # create a desired development directory and cdb into it
 mkdir $desired_dev_directory
 cd $desired_dev_directory
-git clone https://github.com/AdvancedPhotonSource/ComponentDB.git
+git clone --recurse-submodules https://github.com/AdvancedPhotonSource/ComponentDB.git
+# existing clone, or after a pull that moves the support/ submodule:
+# git submodule update --init
 
 # Getting support software
 cd ComponentDb
