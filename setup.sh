@@ -60,8 +60,8 @@ CDB_SHORT_HOSTNAME=`hostname -s`
 
 # Per-deployment Payara admin password file, used by asadmin via --passwordfile.
 # Kept out of ~/.gfclient so deployments sharing a home directory don't clash.
-if [ -z $CDB_GLASSFISH_ADMIN_PASSWORD_FILE ]; then
-    export CDB_GLASSFISH_ADMIN_PASSWORD_FILE=$CDB_INSTALL_DIR/etc/glassfish.admin.$CDB_SHORT_HOSTNAME.passwd
+if [ -z $CDB_BELY_SUPPORT_GLASSFISH_ADMIN_PASSWORD_FILE ]; then
+    export CDB_BELY_SUPPORT_GLASSFISH_ADMIN_PASSWORD_FILE=$CDB_INSTALL_DIR/etc/glassfish.admin.$CDB_SHORT_HOSTNAME.passwd
 fi
 
 # Check support setup

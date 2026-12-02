@@ -134,5 +134,5 @@ Notes:
 - Keystores are now PKCS12 (`keystore.p12`, `cacerts.p12`);
   `cdb_update_glassfish_ssl.sh` handles both formats.
 - The admin password is saved to `$CDB_INSTALL_DIR/etc/glassfish.admin.<short-hostname>.passwd`
-  (path set by `CDB_GLASSFISH_ADMIN_PASSWORD_FILE` in `setup.sh`) and used by the `make`/`sbin`
+  (path set by `CDB_BELY_SUPPORT_GLASSFISH_ADMIN_PASSWORD_FILE` in `setup.sh`) and used by the `make`/`sbin`
   scripts; `~/.gfclient/pass` is no longer used. Old entries there can be removed.

@@ -62,7 +62,7 @@ echo "https://`hostname`:8181/cdb"
 `$CDB_INSTALL_DIR/etc/glassfish.admin.<short-hostname>.passwd` (owner-only), and the `make`/`sbin`
 scripts pass it to `asadmin`. Nothing is stored in `~/.gfclient`, so deployments sharing a home
 directory don't overwrite each other's login. To use a different location, export
-`CDB_GLASSFISH_ADMIN_PASSWORD_FILE` before sourcing `setup.sh` and running `make support`.
+`CDB_BELY_SUPPORT_GLASSFISH_ADMIN_PASSWORD_FILE` before sourcing `setup.sh` and running `make support`.
 
 **Troubleshooting:**
 

@@ -12,8 +12,8 @@ CDB_INSTALL_DIR=$CDB_ROOT_DIR/..
 CDB_SHORT_HOSTNAME=`hostname -s`
 
 # Same default as setup.sh, so 'make support' works before setup.sh is sourced.
-if [ -z "$CDB_GLASSFISH_ADMIN_PASSWORD_FILE" ]; then
-    export CDB_GLASSFISH_ADMIN_PASSWORD_FILE=`cd $CDB_INSTALL_DIR && pwd`/etc/glassfish.admin.$CDB_SHORT_HOSTNAME.passwd
+if [ -z "$CDB_BELY_SUPPORT_GLASSFISH_ADMIN_PASSWORD_FILE" ]; then
+    export CDB_BELY_SUPPORT_GLASSFISH_ADMIN_PASSWORD_FILE=`cd $CDB_INSTALL_DIR && pwd`/etc/glassfish.admin.$CDB_SHORT_HOSTNAME.passwd
 fi
 
 # Check support directory
