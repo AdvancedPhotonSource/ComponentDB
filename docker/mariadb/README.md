@@ -12,7 +12,8 @@ docker compose up -d --wait
 
 The default profile loads `db/sql/static` and `db/sql/clean`. Set `CDB_DB_PROFILE=test` for Selenium/API fixture data.
 
-Optional local login seeding: set `CDB_LOCAL_ADMIN_PASSWORD_HASH` (and optionally `CDB_LOCAL_ADMIN_USERNAME`) in `.env` to assign a local portal password hash during initialization.
+Local login seeding is enabled by default in `.env.example` for `cdb/cdb`.
+This is intended for localhost development only; override `CDB_LOCAL_ADMIN_PASSWORD_HASH` (and optionally `CDB_LOCAL_ADMIN_USERNAME`) for shared or remote environments.
 
 Generate a compatible hash with:
 

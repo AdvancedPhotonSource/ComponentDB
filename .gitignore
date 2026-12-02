@@ -1,5 +1,8 @@
 .idea
 .vscode
+/docker/baseline*.json
+/docker/.env
+/docker/mariadb/.env
 src/python/.loglogin
 
 # Compiled files 
