@@ -1,0 +1,78 @@
+# ComponentDB Docker layout
+
+## Prerequisites
+
+Docker and Docker Compose are required. The Docker build is a multi-stage build: it compiles the existing NetBeans/Ant portal and then creates the Payara runtime image.
+
+The Docker image packages the existing legacy Payara portal; it does not migrate it to Spring Boot yet.
+
+## Full stack
+
+```sh
+cd docker
+cp .env.example .env
+docker compose up -d --build --wait
+```
+
+Open `http://localhost:8080/cdb/`. The Payara administration interface is available on `http://localhost:4848/` only within your Docker network policy and is not configured for secure remote administration.
+
+## Database only
+
+```sh
+cd docker/mariadb
+cp .env.example .env
+docker compose up -d --wait
+```
+
+## Profiles and data
+
+- `CDB_DB_PROFILE=clean` loads static and clean seed data.
+- `CDB_DB_PROFILE=test` loads static and test fixture data.
+- Optional local portal login seeding: set `CDB_LOCAL_ADMIN_PASSWORD_HASH` to assign a local password hash to `CDB_LOCAL_ADMIN_USERNAME` (default `cdb`) during DB initialization.
+- MariaDB and portal data use named volumes.
+- Reset everything with `docker compose down -v` before starting again.
+
+## Optional local admin login
+
+The default fixtures create the `cdb` user but do not assign a local password. For non-interactive container startup, you can seed a password hash:
+
+```sh
+python3 -c "import hashlib,base64,random,string; pw='cdb'; salt=''.join(random.choice(string.ascii_letters+string.digits) for _ in range(4)); h=base64.b64encode(hashlib.pbkdf2_hmac('sha1', pw.encode(), salt.encode(), 1003, 24)).decode(); print(salt+'$'+h)"
+```
+
+Set the output in `.env` as `CDB_LOCAL_ADMIN_PASSWORD_HASH`, then recreate volumes:
+
+```sh
+docker compose down -v
+docker compose up -d --build --wait
+```
+
+## Verify
+
+```sh
+docker compose exec mariadb mariadb -ucdb -pcdb cdb -e "SHOW TABLES;"
+docker compose ps
+curl -fsS http://localhost:8080/cdb/
+```
+
+## Backup
+
+```sh
+docker compose exec mariadb mariadb-dump -uroot -pchange-me cdb > cdb-backup.sql
+```
+
+Replace `change-me` with `CDB_DB_ROOT_PASSWORD`.
+
+## Restore
+
+```sh
+docker compose exec -T mariadb mariadb -uroot -pchange-me cdb < cdb-backup.sql
+```
+
+## Important
+
+This first containerization intentionally preserves the current Ant, JSF/PrimeFaces, JAX-RS, EclipseLink, EJB, and Payara architecture. Plugin generated files are produced using the existing `tools/developer_tools/cdb_plugins/update_plugin_generated_files.py` workflow in the builder image.
+
+During Docker image build, the packaged WAR is post-processed to remove `WEB-INF/lib/mqtt-jca-api-*.jar` so the connector API is not deployed inside the web module. This keeps connector runtime behavior in the server-side RAR deployment path and avoids changing NetBeans project metadata for container-specific packaging.
+
+Replace the Dockerfile runtime later in each migration checkpoint rather than mixing containerization and application rewrites.

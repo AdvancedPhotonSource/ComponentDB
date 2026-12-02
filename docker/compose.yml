@@ -1,0 +1,53 @@
+services:
+  mariadb:
+    image: mariadb:${CDB_MARIADB_VERSION:-10.5.22}
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${CDB_DB_ROOT_PASSWORD:-change-me}
+      MARIADB_DATABASE: ${CDB_DB_NAME:-cdb}
+      MARIADB_USER: ${CDB_DB_USER:-cdb}
+      MARIADB_PASSWORD: ${CDB_DB_PASSWORD:-cdb}
+      CDB_DB_PROFILE: ${CDB_DB_PROFILE:-clean}
+      CDB_DB_NAME: ${CDB_DB_NAME:-cdb}
+      CDB_DB_USER: ${CDB_DB_USER:-cdb}
+      CDB_DB_PASSWORD: ${CDB_DB_PASSWORD:-cdb}
+      CDB_LOCAL_ADMIN_USERNAME: ${CDB_LOCAL_ADMIN_USERNAME:-cdb}
+      CDB_LOCAL_ADMIN_PASSWORD_HASH: ${CDB_LOCAL_ADMIN_PASSWORD_HASH:-}
+    ports:
+      - "${CDB_DB_PORT:-3306}:3306"
+    volumes:
+      - mariadb-data:/var/lib/mysql
+      - ./mariadb/init:/docker-entrypoint-initdb.d:ro
+      - ../db/sql:/opt/componentdb/db/sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  cdb-portal:
+    build:
+      context: ..
+      dockerfile: docker/portal/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      CDB_DB_HOST: mariadb
+      CDB_DB_PORT: 3306
+      CDB_DB_NAME: ${CDB_DB_NAME:-cdb}
+      CDB_DB_USER: ${CDB_DB_USER:-cdb}
+      CDB_DB_PASSWORD: ${CDB_DB_PASSWORD:-cdb}
+      CDB_CONTEXT_ROOT: ${CDB_CONTEXT_ROOT:-cdb}
+      CDB_DATA_DIR: /cdb
+    ports:
+      - "${CDB_HTTP_PORT:-8080}:8080"
+      - "${CDB_ADMIN_PORT:-4848}:4848"
+    volumes:
+      - portal-data:/cdb
+
+volumes:
+  mariadb-data:
+  portal-data:
