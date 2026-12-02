@@ -5,7 +5,7 @@ ARG ANT_VERSION=1.10.18
 
 USER root
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl unzip zip ca-certificates python3 \
+    && apt-get install -y --no-install-recommends curl unzip ca-certificates python3 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN curl -fsSL "https://repo1.maven.org/maven2/fish/payara/distributions/payara/${PAYARA_VERSION}/payara-${PAYARA_VERSION}.zip" -o /tmp/payara.zip \
@@ -46,10 +46,7 @@ RUN cd /build/CdbWebPortal \
        -Dj2ee.server.home=/opt/payara/glassfish \
        -Dj2ee.server.middleware=/opt/payara \
        -Dlibs.CopyLibs.classpath=/build/CdbWebPortal/lib/org-netbeans-modules-java-j2seproject-copylibstask.jar \
-       dist \
-    && if unzip -l /build/CdbWebPortal/dist/CdbWebPortal.war | grep -q 'WEB-INF/lib/mqtt-jca-api-'; then \
-         zip -d /build/CdbWebPortal/dist/CdbWebPortal.war 'WEB-INF/lib/mqtt-jca-api-*.jar'; \
-       fi
+       dist
 
 FROM eclipse-temurin:25-jdk AS runtime
 
