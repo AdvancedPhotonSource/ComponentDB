@@ -67,7 +67,7 @@ fi
 CDB_HOST_ARCH=$(uname -sm | tr -s '[:upper:][:blank:]' '[:lower:][\-]')
 GLASSFISH_DIR=$CDB_SUPPORT_DIR/payara/$CDB_HOST_ARCH
 
-ASADMIN_CMD=$GLASSFISH_DIR/bin/asadmin
+. $CDB_ROOT_DIR/sbin/cdb_asadmin_env.sh
 
 # MQTT Configuration defaults
 MQTT_HOST=${MQTT_HOST:=localhost}

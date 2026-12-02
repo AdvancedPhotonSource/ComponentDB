@@ -51,6 +51,8 @@ CDB_DIST_DIR=$CDB_ROOT_DIR/src/java/CdbWebPortal/dist
 CDB_BUILD_WAR_FILE=CdbWebPortal.war
 CDB_WAR_FILE=$CDB_CONTEXT_ROOT.war
 JAVA_HOME=$CDB_SUPPORT_DIR/java/$CDB_HOST_ARCH
+# Check admin credentials before the slow WAR repackaging.
+. $CDB_ROOT_DIR/sbin/cdb_asadmin_env.sh
 CDB_WEB_SERVICE_HOST=`hostname -f`
 CDB_DATE=`date +%Y.%m.%d`
 
@@ -141,7 +143,6 @@ done
 jar cf ../$CDB_WAR_FILE *
 
 export AS_JAVA=$JAVA_HOME
-ASADMIN_CMD=$GLASSFISH_DIR/bin/asadmin
 
 echo "Attempting to undeploy application"
 $ASADMIN_CMD undeploy $CDB_CONTEXT_ROOT

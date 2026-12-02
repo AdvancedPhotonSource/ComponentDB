@@ -17,6 +17,7 @@ apt-get install wget gcc git make cmake build-essential libcurses-ocaml-dev curl
 - mariadb: 10.5.22
 - Payara 7 (Jakarta EE 11) and Java 25 LTS (Eclipse Temurin) on Linux x86_64; macOS (Intel and Apple Silicon) is supported for development.
 - Other dependencies are automatically downloaded and installed when running `make support` command. Their versions are set in `support/bin/versions.sh` and can be overridden from the environment, e.g. `PAYARA_VERSION=... make support`.
+- `support/` is the [cdb-bely-support](https://github.com/AdvancedPhotonSource/cdb-bely-support) git submodule, shared with BELY. Clone with `--recurse-submodules`; otherwise `make support` fetches it itself (`git submodule update --init` in a clone, or a `git clone` of the tag in `etc/support.version` for a release tarball), which needs `git` and GitHub access.
 
 
 # Deployment
@@ -30,10 +31,10 @@ Below are the steps to be followed to deploy an installation of CDB. These steps
 mkdir $DESIRED_CDB_INSTALL_DIRECTORY
 cd $DESIRED_CDB_INSTALL_DIRECTORY 
 # get the distribution of Component DB (Alternativelly download a release zip and unzip it). 
-git clone https://github.com/AdvancedPhotonSource/ComponentDB.git
+git clone --recurse-submodules https://github.com/AdvancedPhotonSource/ComponentDB.git
 # Navigate inside the distribution. 
 cd ComponentDB
-# Build support needed for the application
+# Build support needed for the application (prompts for the Payara master and admin passwords)
 make support
 # load enviornment variables with new support built. 
 source setup.sh    
@@ -56,6 +57,12 @@ echo "https://`hostname`:8181/cdb"
 # Valid SSL certificates can also be applied using the following command:
 # ./sbin/cdb_update_glassfish_ssl.sh KEY_FILE CRT_FILE # NOTE, this will prompt for the master password set during the `make support` step. 
 ```
+
+**Payara admin password:** `make support` saves the admin password to a per-deployment file,
+`$CDB_INSTALL_DIR/etc/glassfish.admin.<short-hostname>.passwd` (owner-only), and the `make`/`sbin`
+scripts pass it to `asadmin`. Nothing is stored in `~/.gfclient`, so deployments sharing a home
+directory don't overwrite each other's login. To use a different location, export
+`CDB_BELY_SUPPORT_GLASSFISH_ADMIN_PASSWORD_FILE` before sourcing `setup.sh` and running `make support`.
 
 **Troubleshooting:**
 
@@ -93,9 +100,9 @@ Restart application to reset any caches for `item_project`.
 See [docs/update/README.md](docs/update/README.md) for the full procedure, including
 how to skip multiple releases at once.
 
-> **Upgrading from 3.19.x or earlier to 3.20.0 or later:** the platform moved to Payara 7 and Java 25.
+> **Upgrading from 3.18.x or earlier to 3.19.0 or later:** the platform moved to Payara 7 and Java 25.
 > Rebuild the support software first and reconfigure the new Payara domain; see
-> [Rebuilding Support Software](docs/update/README.md#rebuilding-support-software-rarely-needed).
+> [docs/update/v3.19.x.md](docs/update/v3.19.x.md).
 
 Summary, upgrading to 3.18.0:
 ```sh
@@ -141,7 +148,9 @@ For detailed development instructions please refer to our [developers guide](htt
 # create a desired development directory and cdb into it
 mkdir $desired_dev_directory
 cd $desired_dev_directory
-git clone https://github.com/AdvancedPhotonSource/ComponentDB.git
+git clone --recurse-submodules https://github.com/AdvancedPhotonSource/ComponentDB.git
+# existing clone, or after a pull that moves the support/ submodule:
+# git submodule update --init
 
 # Getting support software
 cd ComponentDb

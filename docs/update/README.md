@@ -2,7 +2,7 @@
 Generic upgrade procedure for any release -- one version or several at once. What
 changed in a given release lives in `docs/release-notes/<VERSION>.md`; older releases
 also have dedicated walkthroughs: [v3.8.0](v3.8.0.md), [v3.9.x](v3.9.x.md),
-[v3.10.x](v3.10.x.md).
+[v3.10.x](v3.10.x.md), [v3.19.x](v3.19.x.md).
 
 # Before You Start 
 The installed version isn't recorded anywhere in the database -- read it off the old
@@ -98,20 +98,21 @@ Support software (Payara, Java, Python, etc. under `support-<hostname>/`) almost
 needs rebuilding for a routine update. Skip this unless the release notes for a
 version you're passing through explicitly call out a Payara/Java/Python change.
 ~~~~
-rm -rf support-`hostname -s`
+rm -rf $CDB_INSTALL_DIR/support-`hostname -s`
 # or, to keep the old one around:
-mv support-`hostname -s` support-`hostname -s`-<OLD_VERSION>
+mv $CDB_INSTALL_DIR/support-`hostname -s` $CDB_INSTALL_DIR/support-`hostname -s`-<OLD_VERSION>
 make support
 ~~~~
 
-## Upgrading to 3.20.0 (Payara 7, Java 25)
-3.20.0 moves from Payara 5 / Java 11 to Payara 7 / Java 25, so the support software
+## Upgrading to 3.19.0 (Payara 7, Java 25)
+Full walkthrough: [v3.19.x](v3.19.x.md).
+3.19.0 moves from Payara 5 / Java 11 to Payara 7 / Java 25, so the support software
 **must** be rebuilt when passing through this version. The old Payara domain is not
 migrated: JDBC pool, SSL certificate, MQTT connector, and any manual domain tweaks are
 set up again on the new `production` domain.
 ~~~~
 ./etc/init.d/cdb-glassfish stop          # stop the old Payara 5 domain
-mv support-`hostname -s` support-`hostname -s`-<OLD_VERSION>   # keep it until verified
+mv $CDB_INSTALL_DIR/support-`hostname -s` $CDB_INSTALL_DIR/support-`hostname -s`-<OLD_VERSION>   # keep until verified
 make support                             # prompts for new master and admin passwords
 source setup.sh
 # ...apply SQL updates (step 2 above)...
@@ -125,7 +126,13 @@ make deploy-web-portal
 Notes:
 - `make support` downloads Eclipse Temurin and Payara from the internet; versions are
   set in `support/bin/versions.sh`.
+- `support/` is now the `cdb-bely-support` submodule, which release tarballs leave empty.
+  The first `make support` fetches it with `git` (tag in `etc/support.version`), so the
+  host needs `git` and access to GitHub.
 - The new domain runs the Payara data grid (Hazelcast) on ports 4900 and 6900; block
   them in the firewall if the host is reachable from untrusted networks.
 - Keystores are now PKCS12 (`keystore.p12`, `cacerts.p12`);
   `cdb_update_glassfish_ssl.sh` handles both formats.
+- The admin password is saved to `$CDB_INSTALL_DIR/etc/glassfish.admin.<short-hostname>.passwd`
+  (path set by `CDB_BELY_SUPPORT_GLASSFISH_ADMIN_PASSWORD_FILE` in `setup.sh`) and used by the `make`/`sbin`
+  scripts; `~/.gfclient/pass` is no longer used. Old entries there can be removed.

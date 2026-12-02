@@ -50,7 +50,7 @@ GLASSFISH_DIR=$CDB_SUPPORT_DIR/payara/$CDB_HOST_ARCH
 JAVA_HOME=$CDB_SUPPORT_DIR/java/$CDB_HOST_ARCH
 
 export AS_JAVA=$JAVA_HOME
-ASADMIN_CMD=$GLASSFISH_DIR/bin/asadmin
+. $CDB_ROOT_DIR/sbin/cdb_asadmin_env.sh
 
 CDB_DB_HOST=${CDB_DB_HOST:=localhost}
 CDB_DB_PORT=${CDB_DB_PORT:=3306}
@@ -60,9 +60,9 @@ CDB_DATA_SOURCE=${CDB_DB_NAME}_DataSource
 CDB_DOMAIN=production
 
 # Check password from file
-passwordFile=$CDB_INSTALL_DIR/etc/$CDB_DB_NAME.db.passwd
-if [ -f $passwordFile ]; then
-    CDB_DB_PASSWORD=`cat $passwordFile`
+dbPasswordFile=$CDB_INSTALL_DIR/etc/$CDB_DB_NAME.db.passwd
+if [ -f $dbPasswordFile ]; then
+    CDB_DB_PASSWORD=`cat $dbPasswordFile`
 else
 	CDB_DB_PASSWORD=${CDB_DB_PASSWORD:=cdb}
 fi

@@ -11,6 +11,11 @@ fi
 CDB_INSTALL_DIR=$CDB_ROOT_DIR/..
 CDB_SHORT_HOSTNAME=`hostname -s`
 
+# Same default as setup.sh, so 'make support' works before setup.sh is sourced.
+if [ -z "$CDB_BELY_SUPPORT_GLASSFISH_ADMIN_PASSWORD_FILE" ]; then
+    export CDB_BELY_SUPPORT_GLASSFISH_ADMIN_PASSWORD_FILE=`cd $CDB_INSTALL_DIR && pwd`/etc/glassfish.admin.$CDB_SHORT_HOSTNAME.passwd
+fi
+
 # Check support directory
 if [ -z $CDB_SUPPORT_DIR ]; then
     export CDB_SUPPORT_DIR=$CDB_INSTALL_DIR/support-$CDB_SHORT_HOSTNAME
@@ -34,11 +39,20 @@ execute() {
     eval "$@"
 }
 
+. $MY_DIR/cdb_support_copy.sh
+
+# Running processes (e.g. Payara) keep support files open; on NFS rm -rf then leaves
+# directories behind and the new JDK gets nested inside the old one.
+if pgrep -f "$CDB_SUPPORT_DIR/" > /dev/null 2>&1; then
+    echo "Processes are still running from $CDB_SUPPORT_DIR:"
+    pgrep -fl "$CDB_SUPPORT_DIR/" 2>/dev/null || pgrep -f "$CDB_SUPPORT_DIR/"
+    echo "Stop them first (e.g. ./etc/init.d/cdb-glassfish stop) and re-run."
+    exit 1
+fi
+
 echo "Creating new CDB support directory $CDB_SUPPORT_DIR."
 cd `dirname $CDB_SUPPORT_DIR`
-# Copy contents so re-runs refresh scripts instead of nesting a stale support/ copy.
-execute mkdir -p $CDB_SUPPORT_DIR
-execute cp -R $CDB_ROOT_DIR/support/. $CDB_SUPPORT_DIR
+cdb_copy_support
 
 cd $CDB_SUPPORT_DIR
 echo "Building support in $PWD"
