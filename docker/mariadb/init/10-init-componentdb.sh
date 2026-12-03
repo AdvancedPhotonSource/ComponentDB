@@ -136,6 +136,11 @@ if [[ -n "$CDB_LOCAL_ADMIN_PASSWORD_HASH" ]]; then
     exit 1
   fi
 
+  if [[ "$CDB_LOCAL_ADMIN_PASSWORD_HASH" != *'$'* ]]; then
+    echo "CDB_LOCAL_ADMIN_PASSWORD_HASH is missing the PBKDF2 delimiter '$'. In Compose .env files, escape it as '$$' (example: salt$$base64)." >&2
+    exit 1
+  fi
+
   admin_count=$("${mysql_bin[@]}" "$DB_NAME" -Nse "SELECT COUNT(*) FROM user_info WHERE username='${CDB_LOCAL_ADMIN_USERNAME}'")
   if [[ "$admin_count" -eq 0 ]]; then
     echo "Cannot seed local admin password: user '${CDB_LOCAL_ADMIN_USERNAME}' was not found in user_info." >&2
