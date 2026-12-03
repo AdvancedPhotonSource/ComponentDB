@@ -44,7 +44,9 @@ If you want a different password, generate a new hash:
 python3 -c "import hashlib,base64,random,string; pw='cdb'; salt=''.join(random.choice(string.ascii_letters+string.digits) for _ in range(4)); h=base64.b64encode(hashlib.pbkdf2_hmac('sha1', pw.encode(), salt.encode(), 1003, 24)).decode(); print(salt+'$'+h)"
 ```
 
-Set the output in `.env` as `CDB_LOCAL_ADMIN_PASSWORD_HASH`, then recreate volumes:
+When setting `CDB_LOCAL_ADMIN_PASSWORD_HASH` in `.env`, escape the delimiter as `$$` (Compose interpolation), for example `salt$$base64`.
+
+Set the escaped output in `.env`, then recreate volumes:
 
 ```sh
 docker compose down -v
