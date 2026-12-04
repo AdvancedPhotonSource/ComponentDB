@@ -64,18 +64,7 @@ scripts pass it to `asadmin`. Nothing is stored in `~/.gfclient`, so deployments
 directory don't overwrite each other's login. To use a different location, export
 `CDB_BELY_SUPPORT_GLASSFISH_ADMIN_PASSWORD_FILE` before sourcing `setup.sh` and running `make support`.
 
-**Troubleshooting:**
-
-Managing Payara:
-```sh
-# Navigate to the ComponentDB distribution directory. 
-
-# Viewing logs
-tail -f ../support-`hostname -s`/payara/$CDB_HOST_ARCH/glassfish/domains/production/logs/server.log
-
-# Restart payara server
-./etc/init.d/cdb-glassfish restart
-```
+**Troubleshooting:** see [docs/troubleshooting.md](docs/troubleshooting.md) (managing Payara, viewing logs, dropped connections, etc.).
 
 **Other notes:**
 
