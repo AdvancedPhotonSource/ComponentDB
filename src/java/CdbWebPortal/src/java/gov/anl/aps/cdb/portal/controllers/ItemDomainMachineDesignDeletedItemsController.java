@@ -159,6 +159,8 @@ public class ItemDomainMachineDesignDeletedItemsController extends ItemDomainMac
             itemType = "machine inventory";
         } else if (itemToRestore.isItemControl()) {
             itemType = "machine control"; 
+        } else if (ItemDomainMachineDesign.isItemRelationship(itemToRestore)) {
+            itemType = "machine relationship";
         }else {
             itemType = "regular machine item";
         }
