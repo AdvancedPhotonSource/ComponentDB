@@ -437,6 +437,23 @@ public abstract class ItemFacadeBase<ItemDomainEntity extends Item> extends CdbE
         return null;
     }
 
+    public List<Item> isItemRelationshipHaveCircularReference(Integer relationshipTypeId, Integer parentItemId, Integer proposedChildItemId, Integer linkElementId) {
+        if (linkElementId == null) {
+            return isItemRelationshipHaveCircularReference(relationshipTypeId, parentItemId, proposedChildItemId);
+        }
+        try {
+            StoredProcedureQuery query = em.createNamedStoredProcedureQuery("item.isItemRelationshipHaveCircularReferenceByLink");
+            query.setParameter("relationship_type_id", relationshipTypeId);
+            query.setParameter("parent_item_id", parentItemId);
+            query.setParameter("proposed_child_item_id", proposedChildItemId);
+            query.setParameter("link_element_id", linkElementId);
+
+            return query.getResultList();
+        } catch (NoResultException ex) {
+        }
+        return null;
+    }
+
     private List<ItemDomainEntity> convertRelationshipResultListToItemList(List<Object[]> relationshipResultList) {
         List<ItemDomainEntity> itemList = new ArrayList<>();
         for (Object[] result : relationshipResultList) {
@@ -500,6 +517,43 @@ public abstract class ItemFacadeBase<ItemDomainEntity extends Item> extends CdbE
             itemList = convertRelationshipResultListToItemList(resultList);
 
             return itemList; 
+        } catch (NoResultException ex) {
+        }
+        return null;
+    }
+
+    // linkElementId scopes results to one generic relationship tree (item_element_relationship.link_item_element_id).
+    public List<ItemDomainEntity> fetchRelationshipChildrenItems(Integer itemId, Integer relationshipTypeId, Integer parentRelationshipId, Integer linkElementId) {
+        if (linkElementId == null) {
+            return fetchRelationshipChildrenItems(itemId, relationshipTypeId, parentRelationshipId);
+        }
+        try {
+            StoredProcedureQuery query = em.createNamedStoredProcedureQuery("item.fetchRelationshipChildrenItemsByLink");
+            query.setParameter("item_id", itemId);
+            query.setParameter("relationship_type_id", relationshipTypeId);
+            query.setParameter("parent_relationship_id", parentRelationshipId);
+            query.setParameter("link_element_id", linkElementId);
+
+            List<Object[]> resultList = query.getResultList();
+            return convertRelationshipResultListToItemList(resultList);
+        } catch (NoResultException ex) {
+        }
+        return null;
+    }
+
+    public List<ItemDomainEntity> fetchRelationshipParentItems(Integer itemId, Integer relationshipTypeId, Integer parentRelationshipId, Integer linkElementId) {
+        if (linkElementId == null) {
+            return fetchRelationshipParentItems(itemId, relationshipTypeId, parentRelationshipId);
+        }
+        try {
+            StoredProcedureQuery query = em.createNamedStoredProcedureQuery("item.fetchRelationshipParentItemsByLink");
+            query.setParameter("item_id", itemId);
+            query.setParameter("relationship_type_id", relationshipTypeId);
+            query.setParameter("parent_relationship_id", parentRelationshipId);
+            query.setParameter("link_element_id", linkElementId);
+
+            List<Object[]> resultList = query.getResultList();
+            return convertRelationshipResultListToItemList(resultList);
         } catch (NoResultException ex) {
         }
         return null;

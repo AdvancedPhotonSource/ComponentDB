@@ -345,6 +345,41 @@ public class ItemDomainMachineDesign extends LocatableStatusItem {
         return isItemIOC;
     }
 
+    /**
+     * Relationships of a type where this item is the child (first element),
+     * optionally limited to one generic relationship tree (link element).
+     */
+    @JsonIgnore
+    public List<ItemElementRelationship> getRelationshipParentRelationships(int relationshipTypeId, ItemElement treeLinkElement) {
+        List<ItemElementRelationship> result = new ArrayList<>();
+        List<ItemElementRelationship> ierList = getItemElementRelationshipList();
+        if (ierList == null) {
+            return result;
+        }
+        for (ItemElementRelationship ier : ierList) {
+            if (!Objects.equals(ier.getRelationshipType().getId(), relationshipTypeId)) {
+                continue;
+            }
+            if (treeLinkElement != null && !Objects.equals(treeLinkElement, ier.getLinkItemElement())) {
+                continue;
+            }
+            result.add(ier);
+        }
+        return result;
+    }
+
+    // Top-most machine in the housing (element) hierarchy.
+    @JsonIgnore
+    public ItemDomainMachineDesign getTopLevelMachineDesign() {
+        ItemDomainMachineDesign top = this;
+        ItemDomainMachineDesign parent = top.getParentMachineDesign();
+        while (parent != null) {
+            top = parent;
+            parent = top.getParentMachineDesign();
+        }
+        return top;
+    }
+
     public static boolean isItemPower(Item item) {
         return isItemEntityType(item, EntityTypeName.power.getValue());
     }

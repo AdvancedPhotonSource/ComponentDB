@@ -446,6 +446,87 @@ import org.primefaces.model.TreeNode;
                         type = Integer.class
                 )
             }
+    ),
+    @NamedStoredProcedureQuery(
+            name = "item.fetchRelationshipChildrenItemsByLink",
+            procedureName = "fetch_relationship_children_items_by_link",
+            resultSetMappings = "relationshipResultList",
+            parameters = {
+                @StoredProcedureParameter(
+                        name = "item_id",
+                        mode = ParameterMode.IN,
+                        type = Integer.class
+                ),
+                @StoredProcedureParameter(
+                        name = "relationship_type_id",
+                        mode = ParameterMode.IN,
+                        type = Integer.class
+                ),
+                @StoredProcedureParameter(
+                        name = "parent_relationship_id",
+                        mode = ParameterMode.IN,
+                        type = Integer.class
+                ),
+                @StoredProcedureParameter(
+                        name = "link_element_id",
+                        mode = ParameterMode.IN,
+                        type = Integer.class
+                )
+            }
+    ),
+    @NamedStoredProcedureQuery(
+            name = "item.fetchRelationshipParentItemsByLink",
+            procedureName = "fetch_relationship_parent_items_by_link",
+            resultSetMappings = "relationshipResultList",
+            parameters = {
+                @StoredProcedureParameter(
+                        name = "item_id",
+                        mode = ParameterMode.IN,
+                        type = Integer.class
+                ),
+                @StoredProcedureParameter(
+                        name = "relationship_type_id",
+                        mode = ParameterMode.IN,
+                        type = Integer.class
+                ),
+                @StoredProcedureParameter(
+                        name = "parent_relationship_id",
+                        mode = ParameterMode.IN,
+                        type = Integer.class
+                ),
+                @StoredProcedureParameter(
+                        name = "link_element_id",
+                        mode = ParameterMode.IN,
+                        type = Integer.class
+                )
+            }
+    ),
+    @NamedStoredProcedureQuery(
+            name = "item.isItemRelationshipHaveCircularReferenceByLink",
+            procedureName = "is_item_relationship_have_circular_reference_by_link",
+            resultClasses = Item.class,
+            parameters = {
+                @StoredProcedureParameter(
+                        name = "relationship_type_id",
+                        mode = ParameterMode.IN,
+                        type = Integer.class
+                ),
+                @StoredProcedureParameter(
+                        name = "parent_item_id",
+                        mode = ParameterMode.IN,
+                        type = Integer.class
+                ),
+                @StoredProcedureParameter(
+                        name = "proposed_child_item_id",
+                        mode = ParameterMode.IN,
+                        type = Integer.class
+                ),
+                @StoredProcedureParameter(
+                        name = "link_element_id",
+                        mode = ParameterMode.IN,
+                        type = Integer.class
+                )
+            }
     )
 })
 
