@@ -83,7 +83,8 @@ See LICENSE file.
                        styleClass="#{(fn:startsWith(view.viewId, '/views/itemDomainMachineDesign/list') 
                                      or fn:startsWith(view.viewId, '/views/itemDomainCableDesign/list')
                                      or fn:startsWith(view.viewId, '/views/itemDomainMachineDesignPower/list')
-                                     or fn:startsWith(view.viewId, '/views/itemDomainMachineDesignControl/list')) ? 'activeSubMenuParentItem' : ''} ">
+                                     or fn:startsWith(view.viewId, '/views/itemDomainMachineDesignControl/list')
+                                     or fn:startsWith(view.viewId, '/views/itemDomainMachineDesignRelationship/list')) ? 'activeSubMenuParentItem' : ''} ">
                 <p:menuitem value="Machine"
                             id="machineDesignMenubarButton"
                             icon="ui-icon-machine-design"
@@ -110,6 +111,11 @@ See LICENSE file.
                             rendered="#{false}"
                             url="#{request.contextPath}/views/itemDomainMachineDesignPower/list"
                             styleClass="#{fn:startsWith(view.viewId, '/views/itemDomainMachineDesignPower/list') ? 'activeMenuItem' : ''} "/>
+                <p:menuitem value="Relationships"
+                            id="machineRelationshipMenubarButton"
+                            icon="fa fa-sitemap"
+                            url="#{request.contextPath}/views/itemDomainMachineDesignRelationship/list"
+                            styleClass="#{fn:startsWith(view.viewId, '/views/itemDomainMachineDesignRelationship/list') ? 'activeMenuItem' : ''} "/>
                 <p:menuitem value="Applications"
                             id="machineApplicationsMenubarButton"
                             icon="fa fa-code"
