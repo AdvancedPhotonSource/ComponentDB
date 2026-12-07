@@ -15,6 +15,9 @@ import gov.anl.aps.cdb.portal.model.db.entities.ItemDomainMachineDesign;
 import gov.anl.aps.cdb.portal.model.db.entities.ItemElement;
 import gov.anl.aps.cdb.portal.model.db.entities.ItemElementRelationship;
 import gov.anl.aps.cdb.portal.model.db.entities.RelationshipType;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -155,6 +158,17 @@ public abstract class ItemDomainMachineDesignRelationshipBaseControllerUtility e
         itemElementRelationship.setFirstItemElement(relatedElement.getSelfElement());
         itemElementRelationship.setSecondItemElement(relatingElement.getSelfElement());
         itemElementRelationship.setLinkItemElement(treeLinkElement);
+        if (treeLinkElement != null) {
+            // Append as last child of the relating element within the tree.
+            float maxSortOrder = 0;
+            for (ItemElementRelationship sibling : getTreeChildRelationships(relatingElement, treeLinkElement)) {
+                Float siblingSortOrder = sibling.getFirstSortOrder();
+                if (siblingSortOrder != null && siblingSortOrder > maxSortOrder) {
+                    maxSortOrder = siblingSortOrder;
+                }
+            }
+            itemElementRelationship.setFirstSortOrder(maxSortOrder + 1);
+        }
 
         relatedElement.getItemElementRelationshipList().add(itemElementRelationship);
         relatingElement.getItemElementRelationshipList1().add(itemElementRelationship);
@@ -212,6 +226,51 @@ public abstract class ItemDomainMachineDesignRelationshipBaseControllerUtility e
 
     protected boolean isAllowMultipleRelationships() {
         return false;
+    }
+
+    /**
+     * Relationships to the children of parent within one tree, in display order
+     * (first_sort_order, unsorted last, then child name).
+     */
+    public List<ItemElementRelationship> getTreeChildRelationships(ItemDomainMachineDesign parent, ItemElement treeLinkElement) {
+        List<ItemElementRelationship> result = new ArrayList<>();
+        int relationshipId = getRelationshipTypeName().getDbId();
+        for (ItemElementRelationship ier : parent.getItemElementRelationshipList1()) {
+            if (Objects.equals(ier.getRelationshipType().getId(), relationshipId)
+                    && Objects.equals(ier.getLinkItemElement(), treeLinkElement)) {
+                result.add(ier);
+            }
+        }
+        result.sort(Comparator
+                .comparing(ItemElementRelationship::getFirstSortOrder, Comparator.nullsLast(Comparator.<Float>naturalOrder()))
+                .thenComparing((ItemElementRelationship ier) -> ier.getFirstItem().getName(), Comparator.nullsLast(Comparator.<String>naturalOrder())));
+        return result;
+    }
+
+    /**
+     * Moves child one position up or down among its siblings in the tree and
+     * renumbers all siblings. Caller persists parent.
+     */
+    public void moveTreeChildRelationship(ItemDomainMachineDesign parent, ItemDomainMachineDesign child, ItemElement treeLinkElement, boolean moveUp) throws InvalidArgument {
+        List<ItemElementRelationship> siblings = getTreeChildRelationships(parent, treeLinkElement);
+        int index = -1;
+        for (int i = 0; i < siblings.size(); i++) {
+            if (Objects.equals(siblings.get(i).getFirstItem(), child)) {
+                index = i;
+                break;
+            }
+        }
+        if (index < 0) {
+            throw new InvalidArgument("Relationship of " + child + " to " + parent + " was not found.");
+        }
+        int newIndex = moveUp ? index - 1 : index + 1;
+        if (newIndex < 0 || newIndex >= siblings.size()) {
+            throw new InvalidArgument(child + " is already " + (moveUp ? "first." : "last."));
+        }
+        Collections.swap(siblings, index, newIndex);
+        for (int i = 0; i < siblings.size(); i++) {
+            siblings.get(i).setFirstSortOrder((float) (i + 1));
+        }
     }
 
     // True when relationships are tagged with (and scoped to) the top-level node of their tree.
