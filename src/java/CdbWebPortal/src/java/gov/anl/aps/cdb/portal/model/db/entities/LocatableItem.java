@@ -10,7 +10,6 @@ import gov.anl.aps.cdb.portal.controllers.LocatableItemController;
 import gov.anl.aps.cdb.portal.view.objects.LocationHistoryObject;
 import java.util.List;
 import org.primefaces.model.TreeNode;
-import org.primefaces.model.menu.DefaultMenuModel;
 
 /**
  *
@@ -28,7 +27,6 @@ public abstract class LocatableItem extends Item {
     private transient ItemElementRelationship locationRelationship;
     private transient String locationString;
     private transient String housingString;
-    private transient DefaultMenuModel locationMenuModel;
     // Text of the drill-down location autocomplete; defaults to the current location path.
     private transient String locationPathInput;
     private transient ItemDomainLocation importLocationItem = null;
@@ -49,7 +47,6 @@ public abstract class LocatableItem extends Item {
         location = null;
         locationString = null;
         housingString = null;
-        locationMenuModel = null;
         locationPathInput = null;
         originalLocationLoaded = false;
         locationRelationship = null;
@@ -92,15 +89,6 @@ public abstract class LocatableItem extends Item {
 
     public void setCachedLocationHierarchy(List<ItemDomainLocation> cachedLocationHierarchy) {
         this.cachedLocationHierarchy = cachedLocationHierarchy;
-    }
-
-    @JsonIgnore
-    public DefaultMenuModel getLocationMenuModel() {
-        return locationMenuModel;
-    }
-
-    public void setLocationMenuModel(DefaultMenuModel locationMenuModel) {
-        this.locationMenuModel = locationMenuModel;
     }
 
     @JsonIgnore

@@ -48,7 +48,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.primefaces.model.DefaultTreeNode;
 import org.primefaces.model.TreeNode;
-import org.primefaces.model.menu.DefaultMenuModel;
 
 /**
  *
@@ -63,8 +62,6 @@ public class LocatableItemController implements Serializable {
     private static final String REL_PATH_MULTI_EDIT_LOCATION_INPUT = "../../locatableItem/private/applyValuesTo/locationInput.xhtml";
 
     private static final Logger logger = LogManager.getLogger(LocatableItemController.class.getName());
-
-    private LocatableItem lastInventoryItemRequestedLocationMenuModel = null;
 
     private ItemDomainLocationController itemDomainLocationController;
 
@@ -692,97 +689,6 @@ public class LocatableItemController implements Serializable {
         return item.getMembershipLocation();
     }
 
-    public DefaultMenuModel getItemLocataionDefaultMenuModel(LocatableItem item) {
-        return getItemLocataionDefaultMenuModel(item, "@form");
-    }
-
-    public DefaultMenuModel getItemLocataionDefaultMenuModel(LocatableItem item, String updateTarget) {
-        return getItemLocataionDefaultMenuModel(item, updateTarget, getLocationItemHierarchyCaches());
-    }
-
-    public DefaultMenuModel getMachineDesignLocationMenuModel(ItemElement editItemElement, String updateTarget) {
-        LocatableItem containedItem = (LocatableItem) editItemElement.getContainedItem();
-
-        if (editItemElement.getParentItem() != null) {
-            LocatableItem parentItem = (LocatableItem) editItemElement.getParentItem();
-            Item location = null;
-
-            while (parentItem != null) {
-                location = getLocation(parentItem);
-                if (location != null) {
-                    parentItem = null;
-                } else {
-                    List<ItemElement> itemElementMemberList = parentItem.getItemElementMemberList();
-                    if (itemElementMemberList.size() == 1) {
-                        // Should only be one for this domain. 
-                        ItemElement testElement = itemElementMemberList.get(0);
-                        parentItem = (LocatableItem) testElement.getParentItem();
-                    } else {
-                        parentItem = null;
-                    }
-
-                }
-            }
-
-            if (location != null) {
-                List<ItemDomainLocation> locationList = generateLocationHierarchyList(location);
-                List<ItemHierarchyCache> currentItemHierarchyCache = getLocationItemHierarchyCaches();
-                for (Item locationItem : locationList) {
-                    if (currentItemHierarchyCache != null) {
-                        for (ItemHierarchyCache ihc : currentItemHierarchyCache) {
-                            if (ihc.getParentItem().equals(locationItem)) {
-                                currentItemHierarchyCache = ihc.getChildrenItem();
-                            }
-                        }
-                    } else {
-                        break;
-                    }
-                }
-                return getItemLocataionDefaultMenuModel(containedItem, updateTarget, currentItemHierarchyCache);
-            }
-        }
-        return getItemLocataionDefaultMenuModel(containedItem, updateTarget);
-    }
-
-    protected DefaultMenuModel getItemLocataionDefaultMenuModel(LocatableItem item,
-            String updateTarget,
-            List<ItemHierarchyCache> hierarchyCaches) {
-
-        lastInventoryItemRequestedLocationMenuModel = item;
-        if (item != null) {
-            if (item.getLocationMenuModel() == null) {
-                setItemLocationInfo(item, false, true);
-                String locationString = item.getLocationString();
-                DefaultMenuModel itemLocationMenuModel;
-
-                if (locationString == null || locationString.isEmpty()) {
-                    if (hierarchyCaches != null) {
-                        locationString = "Select Location";
-                    } else {
-                        locationString = "No more locations in hierarchy";
-                    }
-                }
-                Item lowestLocation = item.getActiveLocation();
-
-                List<Item> activeItemList = (List<Item>) (List<?>) generateLocationHierarchyList(lowestLocation);
-
-                // TODO reset hierarchy caches on location change. 
-                itemLocationMenuModel = ItemElementUtility.generateItemSelectionMenuModel(
-                        hierarchyCaches,
-                        locationString,
-                        controllerNamed,
-                        "updateLocationForLastRequestedMenuModel",
-                        activeItemList,
-                        "Clear Location",
-                        updateTarget,
-                        updateTarget);
-                item.setLocationMenuModel(itemLocationMenuModel);
-            }
-            return item.getLocationMenuModel();
-        }
-        return null;
-    }
-
     private static final int LOCATION_PATH_SEARCH_LIMIT = 50;
     private static final String CLEAR_LOCATION_VALUE = "\u2715 Clear location";
 
@@ -796,7 +702,10 @@ public class LocatableItemController implements Serializable {
         // Stale suggestions could relabel the freshly derived input text.
         lastLocationPathOptions = new HashMap<>();
         setItemLocationInfo(item, false, false);
-        List<ItemDomainLocation> hierarchy = getLocationHierarchyListForItem(item);
+        return joinLocationPath(getLocationHierarchyListForItem(item));
+    }
+
+    private static String joinLocationPath(List<ItemDomainLocation> hierarchy) {
         if (hierarchy == null) {
             return "";
         }
@@ -805,6 +714,48 @@ public class LocatableItemController implements Serializable {
             names.add(location.getName());
         }
         return String.join(LocationPathOption.PATH_SEPARATOR, names);
+    }
+
+    /**
+     * Item for the location autocomplete of a machine element. Without its own
+     * location, drilling starts at the location of the closest parent machine.
+     */
+    public LocatableItem getLocationPathItemForElement(LocatableItem item, ItemElement element) {
+        if (element == null || !(element.getContainedItem() instanceof LocatableItem)) {
+            return item;
+        }
+        LocatableItem containedItem = (LocatableItem) element.getContainedItem();
+        String currentPath = containedItem.getLocationPathInput();
+        if ((currentPath == null || currentPath.isEmpty()) && containedItem.getActiveLocation() == null) {
+            ItemDomainLocation parentLocation = findParentMachineLocation(element);
+            if (parentLocation != null) {
+                String parentPath = joinLocationPath(generateLocationHierarchyList(parentLocation));
+                containedItem.setLocationPathInput(parentPath + LocationPathOption.PATH_SEPARATOR);
+            }
+        }
+        return containedItem;
+    }
+
+    private ItemDomainLocation findParentMachineLocation(ItemElement element) {
+        if (!(element.getParentItem() instanceof LocatableItem)) {
+            return null;
+        }
+        LocatableItem parentItem = (LocatableItem) element.getParentItem();
+        while (parentItem != null) {
+            ItemDomainLocation location = getLocation(parentItem);
+            if (location != null) {
+                return location;
+            }
+            List<ItemElement> itemElementMemberList = parentItem.getItemElementMemberList();
+            // Machine elements have at most one parent.
+            if (itemElementMemberList != null && itemElementMemberList.size() == 1
+                    && itemElementMemberList.get(0).getParentItem() instanceof LocatableItem) {
+                parentItem = (LocatableItem) itemElementMemberList.get(0).getParentItem();
+            } else {
+                parentItem = null;
+            }
+        }
+        return null;
     }
 
     /**
@@ -952,19 +903,6 @@ public class LocatableItemController implements Serializable {
         return null;
     }
 
-    public void updateLocationForLastRequestedMenuModel(Item item) {
-        if (lastInventoryItemRequestedLocationMenuModel != null) {
-            if (item instanceof ItemDomainLocation) {
-                ItemDomainLocation locationItem = (ItemDomainLocation) item;
-                updateLocationForItem(lastInventoryItemRequestedLocationMenuModel, locationItem, null);
-            } else if (item == null) {
-                updateLocationForItem(lastInventoryItemRequestedLocationMenuModel, null, null);
-            }
-        } else {
-            SessionUtility.addErrorMessage("Error", "No current item.");
-        }
-    }
-
     public void updateLocationForItem(LocatableItem item, ItemDomainLocation locationItem, String onSuccess) {
         if (item.equals(locationItem)) {
             SessionUtility.addErrorMessage("Error", "Cannot use the same location as this item.");
@@ -978,8 +916,6 @@ public class LocatableItemController implements Serializable {
         item.setLocation(locationItem);
         updateLocationTreeForItem(item);
         updateLocationStringForItem(item);
-        // To be updated. 
-        item.setLocationMenuModel(null);
 
         if (onSuccess != null) {
             SessionUtility.executeRemoteCommand(onSuccess);
