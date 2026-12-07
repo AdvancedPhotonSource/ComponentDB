@@ -1333,6 +1333,17 @@ public abstract class ItemDomainMachineDesignBaseController<MachineTreeNode exte
             ItemElementRelationshipTypeNames relationshipConstant,
             ItemDomainMachineDesignBaseTreeNode machineDesignTreeRootTreeNode,
             ItemDomainMachineDesign item) {
+        return expandToSpecificMachineDesignItemByRelationship(relationshipConstant, machineDesignTreeRootTreeNode, item, false);
+    }
+
+    /**
+     * @param scopeByTree follow parents within a single generic relationship
+     * tree (first one found) instead of across all relationships of the type.
+     */
+    protected ItemDomainMachineDesignBaseTreeNode expandToSpecificMachineDesignItemByRelationship(
+            ItemElementRelationshipTypeNames relationshipConstant,
+            ItemDomainMachineDesignBaseTreeNode machineDesignTreeRootTreeNode,
+            ItemDomainMachineDesign item, boolean scopeByTree) {
 
         Stack<ItemDomainMachineDesign> machineDesingItemStack = new Stack<>();
 
@@ -1341,8 +1352,21 @@ public abstract class ItemDomainMachineDesignBaseController<MachineTreeNode exte
         // Find relationship parents
         int relationshipId = relationshipConstant.getDbId();
         List<ItemDomainMachineDesign> parentRelationshipItems = new ArrayList<>();
+        ItemElement treeLinkElement = null;
 
         while (parentRelationshipItems != null) {
+            if (scopeByTree) {
+                List<ItemElementRelationship> parentRelationships = item.getRelationshipParentRelationships(relationshipId, treeLinkElement);
+                if (parentRelationships.isEmpty()) {
+                    break;
+                }
+                ItemElementRelationship parentRelationship = parentRelationships.get(0);
+                treeLinkElement = parentRelationship.getLinkItemElement();
+                item = (ItemDomainMachineDesign) parentRelationship.getSecondItem();
+                machineDesingItemStack.push(item);
+                continue;
+            }
+
             parentRelationshipItems = itemDomainMachineDesignFacade.fetchRelationshipParentItems(item.getId(), relationshipId);
 
             if (parentRelationshipItems.isEmpty()) {

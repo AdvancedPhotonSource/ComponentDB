@@ -22,6 +22,7 @@ import gov.anl.aps.cdb.portal.model.db.entities.ItemElementRelationship;
 import gov.anl.aps.cdb.portal.utilities.SessionUtility;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.primefaces.event.NodeSelectEvent;
@@ -37,6 +38,7 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
     private ItemDomainMachineDesignTreeNode standardMachineDesignRootTreeNode;
 
     private ItemDomainMachineDesignRelationshipTreeNode removeMachineDesignRootTreeNode;
+    private ItemElement removeTreeLinkElement;
 
     protected abstract EntityTypeName getRelationshipMachineEntityType();
     
@@ -49,11 +51,18 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
         ItemDomainMachineDesign current = getCurrent();
         List<ItemDomainMachineDesign> machineElementsRelatedToCurrent = null;
         if (current != null) {
+            ItemElementRelationshipTypeNames relationshipTypeName = getRelationshipTypeName();
+            int relationshipId = relationshipTypeName.getDbId();
+            if (isScopedByTree()) {
+                // Not cached on the entity; the item may appear in several trees.
+                ItemElement treeLinkElement = getSelectedTreeLinkElement();
+                Integer linkElementId = treeLinkElement != null ? treeLinkElement.getId() : null;
+                return itemDomainMachineDesignFacade.fetchRelationshipChildrenItems(current.getId(), relationshipId, null, linkElementId);
+            }
+
             machineElementsRelatedToCurrent = current.getMachineElementsRelatedToThis();
 
             if (machineElementsRelatedToCurrent == null) {
-                ItemElementRelationshipTypeNames relationshipTypeName = getRelationshipTypeName();
-                int relationshipId = relationshipTypeName.getDbId();
                 machineElementsRelatedToCurrent = itemDomainMachineDesignFacade.fetchRelationshipChildrenItems(current.getId(), relationshipId);
 
                 current.setMachineElementsRelatedToThis(machineElementsRelatedToCurrent);
@@ -85,7 +94,8 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
         updateCurrentUsingSelectedItemInTreeTable();
         ItemDomainMachineDesign current = getCurrent();
 
-        removeMachineDesignRootTreeNode = new ItemDomainMachineDesignRelationshipTreeNode(current, getDefaultDomain(), getEntityDbFacade(), getRelationshipTypeName(), getRelationshipMachineEntityType(), false, true);
+        removeTreeLinkElement = getSelectedTreeLinkElement();
+        removeMachineDesignRootTreeNode = new ItemDomainMachineDesignRelationshipTreeNode(current, getDefaultDomain(), getEntityDbFacade(), getRelationshipTypeName(), getRelationshipMachineEntityType(), false, true, removeTreeLinkElement);
     }
 
     public void removeMachinedRelatedRelationship() {
@@ -118,7 +128,8 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
 
             for (int i = 0; i < itemElementRelationshipList.size(); i++) {
                 ItemElementRelationship ier = itemElementRelationshipList.get(i);
-                if (ier.getRelationshipType().getName().equals(relationshipName)) {
+                if (ier.getRelationshipType().getName().equals(relationshipName)
+                        && Objects.equals(ier.getLinkItemElement(), removeTreeLinkElement)) {
                     ItemDomainMachineDesignBaseTreeNode selectedItemInListTreeTable = getSelectedItemInListTreeTable();
                     ItemElement element = selectedItemInListTreeTable.getParent().getElement();
                     Item containedItem = element.getContainedItem();
@@ -138,7 +149,8 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
         List<ItemElementRelationship> itemElementRelationshipList = machine.getItemElementRelationshipList1();
         for (int i = 0; i < itemElementRelationshipList.size(); i++) {
             ItemElementRelationship ier = itemElementRelationshipList.get(i);
-            if (ier.getRelationshipType().getName().equals(relationshipName)) {
+            if (ier.getRelationshipType().getName().equals(relationshipName)
+                    && Objects.equals(ier.getLinkItemElement(), removeTreeLinkElement)) {
                 ItemElement firstItemElement = ier.getFirstItemElement();
                 Item parentItem = firstItemElement.getParentItem();
                 ItemDomainMachineDesign parentMachine = (ItemDomainMachineDesign) parentItem;
@@ -180,7 +192,24 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
 
     protected void performApplyRelationship() throws InvalidArgument, InvalidObjectState {
         ItemDomainMachineDesignRelationshipBaseControllerUtility controllerUtility = getControllerUtility();
-        controllerUtility.applyRelationship(machineRelatedByCurrent, getCurrent());
+        controllerUtility.applyRelationship(machineRelatedByCurrent, getCurrent(), null, getSelectedTreeLinkElement());
+    }
+
+    protected boolean isScopedByTree() {
+        ItemDomainMachineDesignRelationshipBaseControllerUtility controllerUtility = getControllerUtility();
+        return controllerUtility.isScopedByTree();
+    }
+
+    // Generic relationship tree (top-level node self element) of the selected tree node.
+    protected ItemElement getSelectedTreeLinkElement() {
+        if (!isScopedByTree()) {
+            return null;
+        }
+        ItemDomainMachineDesignBaseTreeNode selectedNode = getSelectedItemInListTreeTable();
+        if (selectedNode instanceof ItemDomainMachineDesignRelationshipTreeNode) {
+            return ((ItemDomainMachineDesignRelationshipTreeNode) selectedNode).getTreeLinkElement();
+        }
+        return null;
     }
 
     @Override
@@ -218,7 +247,7 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
 
             if (result != null) {
                 ItemDomainMachineDesignRelationshipTreeNode machineDesignTreeRootTreeNode = getMachineDesignTreeRootTreeNode();
-                expandToSpecificMachineDesignItemByRelationship(getRelationshipTypeName(), machineDesignTreeRootTreeNode, result);
+                expandToSpecificMachineDesignItemByRelationship(getRelationshipTypeName(), machineDesignTreeRootTreeNode, result, isScopedByTree());
             }
         }
     }
@@ -245,7 +274,8 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
                 getDefaultDomain(),
                 getEntityDbFacade(),
                 getRelationshipTypeName(),
-                getRelationshipMachineEntityType()
+                getRelationshipMachineEntityType(),
+                isScopedByTree()
         );
 
         return rootTreeNode;
