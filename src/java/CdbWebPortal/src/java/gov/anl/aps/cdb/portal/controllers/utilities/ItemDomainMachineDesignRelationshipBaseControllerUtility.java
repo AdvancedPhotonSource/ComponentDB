@@ -6,11 +6,13 @@ package gov.anl.aps.cdb.portal.controllers.utilities;
 
 import gov.anl.aps.cdb.common.exceptions.InvalidArgument;
 import gov.anl.aps.cdb.common.exceptions.InvalidObjectState;
+import gov.anl.aps.cdb.portal.constants.EntityTypeName;
 import gov.anl.aps.cdb.portal.constants.ItemElementRelationshipTypeNames;
 import gov.anl.aps.cdb.portal.model.db.beans.RelationshipTypeFacade;
 import gov.anl.aps.cdb.portal.model.db.entities.EntityType;
 import gov.anl.aps.cdb.portal.model.db.entities.Item;
 import gov.anl.aps.cdb.portal.model.db.entities.ItemDomainMachineDesign;
+import gov.anl.aps.cdb.portal.model.db.entities.ItemElement;
 import gov.anl.aps.cdb.portal.model.db.entities.ItemElementRelationship;
 import gov.anl.aps.cdb.portal.model.db.entities.RelationshipType;
 import java.util.List;
@@ -26,6 +28,9 @@ public abstract class ItemDomainMachineDesignRelationshipBaseControllerUtility e
 
     public abstract ItemElementRelationshipTypeNames getRelationshipTypeName();
 
+    // Entity type marking the top-level (root) nodes of this relationship hierarchy.
+    public abstract EntityTypeName getRelationshipMachineEntityTypeName();
+
     public ItemDomainMachineDesignRelationshipBaseControllerUtility() {
         relationshipTypeFacade = RelationshipTypeFacade.getInstance();
     }
@@ -35,6 +40,22 @@ public abstract class ItemDomainMachineDesignRelationshipBaseControllerUtility e
     }
 
     public ItemElementRelationship applyRelationship(ItemDomainMachineDesign relatedElement, ItemDomainMachineDesign relatingElement, Integer linkedParentRelationshipId) throws InvalidArgument, InvalidObjectState {
+        return applyRelationship(relatedElement, relatingElement, linkedParentRelationshipId, null);
+    }
+
+    /**
+     * @param treeLinkElement self element of the top-level node of the tree the
+     * relationship belongs to; required when {@link #isScopedByTree()}, otherwise null.
+     */
+    public ItemElementRelationship applyRelationship(ItemDomainMachineDesign relatedElement, ItemDomainMachineDesign relatingElement, Integer linkedParentRelationshipId, ItemElement treeLinkElement) throws InvalidArgument, InvalidObjectState {
+        if (isScopedByTree() && treeLinkElement == null) {
+            throw new InvalidArgument("Relationship hierarchy (top-level node) was not specified.");
+        }
+        if (!isScopedByTree()) {
+            treeLinkElement = null;
+        }
+        Integer linkElementId = treeLinkElement != null ? treeLinkElement.getId() : null;
+
         // Verify the controlled node is not assigned to any entity type. Only standard machine design supported. 
         boolean failedControlledNodeTypeCheck = true;
         if (relatedElement instanceof ItemDomainMachineDesign) {
@@ -60,12 +81,12 @@ public abstract class ItemDomainMachineDesignRelationshipBaseControllerUtility e
         int relationshipId = relationshipTypeName.getDbId();
 
         while (controllingControlTypeItem != null) {
-            if (ItemDomainMachineDesign.isItemControl(controllingControlTypeItem)) {
+            if (ItemDomainMachineDesign.isItemEntityType(controllingControlTypeItem, getRelationshipMachineEntityTypeName().getValue())) {
                 break;
             }
 
             Integer itemId = controllingControlTypeItem.getId();
-            List<ItemDomainMachineDesign> controllingParents = itemFacade.fetchRelationshipParentItems(itemId, relationshipId);
+            List<ItemDomainMachineDesign> controllingParents = itemFacade.fetchRelationshipParentItems(itemId, relationshipId, null, linkElementId);
 
             int controlParentsCount = controllingParents.size();
             if (isAllowMultipleRelationships()) {
@@ -86,13 +107,21 @@ public abstract class ItemDomainMachineDesignRelationshipBaseControllerUtility e
         }
 
         if (controllingControlTypeItem == null) {
-            throw new InvalidArgument("Controlling element provided is not associated with the machine control hierarchy.");
+            throw new InvalidArgument("Controlling element provided is not associated with the machine " + getRelationshipMachineEntityTypeName().getValue().toLowerCase() + " hierarchy.");
+        }
+
+        if (treeLinkElement != null) {
+            // Root reached must belong to the requested tree.
+            ItemDomainMachineDesign treeRoot = controllingControlTypeItem.getTopLevelMachineDesign();
+            if (!Objects.equals(treeRoot.getSelfElement(), treeLinkElement)) {
+                throw new InvalidArgument("Relating element is not part of the selected relationship hierarchy.");
+            }
         }
 
         RelationshipType templateRelationship
                 = relationshipTypeFacade.findByName(relationshipName);
 
-        List<ItemDomainMachineDesign> machineItems = itemFacade.fetchRelationshipParentItems(relatedElement.getId(), relationshipId);
+        List<ItemDomainMachineDesign> machineItems = itemFacade.fetchRelationshipParentItems(relatedElement.getId(), relationshipId, null, linkElementId);
 
         switch (machineItems.size()) {
             case 0:
@@ -105,7 +134,7 @@ public abstract class ItemDomainMachineDesignRelationshipBaseControllerUtility e
                 verifyExistingRelationship(machineItems, relatingElement, relatedElement, linkedParentRelationshipId, relationshipId);
 
                 if (isAllowMultipleRelationships()) {
-                    verifyCircularRelationship(relationshipId, parentItemId, proposedChildItemId);
+                    verifyCircularRelationship(relationshipId, parentItemId, proposedChildItemId, linkElementId);
                     break;
                 }
                 throw new InvalidArgument("The item is already related by: " + name);
@@ -113,7 +142,7 @@ public abstract class ItemDomainMachineDesignRelationshipBaseControllerUtility e
                 verifyExistingRelationship(machineItems, relatingElement, relatedElement, linkedParentRelationshipId, relationshipId);
                 // Verify if any of the existing relationship already exists.                 
                 if (isAllowMultipleRelationships()) {
-                    verifyCircularRelationship(relationshipId, parentItemId, proposedChildItemId);
+                    verifyCircularRelationship(relationshipId, parentItemId, proposedChildItemId, linkElementId);
                     break;
                 }
                 throw new InvalidArgument("The item already has relationship defined");
@@ -125,6 +154,7 @@ public abstract class ItemDomainMachineDesignRelationshipBaseControllerUtility e
         itemElementRelationship.setRelationshipType(templateRelationship);
         itemElementRelationship.setFirstItemElement(relatedElement.getSelfElement());
         itemElementRelationship.setSecondItemElement(relatingElement.getSelfElement());
+        itemElementRelationship.setLinkItemElement(treeLinkElement);
 
         relatedElement.getItemElementRelationshipList().add(itemElementRelationship);
         relatingElement.getItemElementRelationshipList1().add(itemElementRelationship);
@@ -169,7 +199,11 @@ public abstract class ItemDomainMachineDesignRelationshipBaseControllerUtility e
     }
 
     public void verifyCircularRelationship(Integer relationshipTypeId, Integer parentItemId, Integer proposedChildItemId) throws InvalidObjectState {
-        List<Item> problemItems = itemFacade.isItemRelationshipHaveCircularReference(relationshipTypeId, parentItemId, proposedChildItemId);
+        verifyCircularRelationship(relationshipTypeId, parentItemId, proposedChildItemId, null);
+    }
+
+    public void verifyCircularRelationship(Integer relationshipTypeId, Integer parentItemId, Integer proposedChildItemId, Integer linkElementId) throws InvalidObjectState {
+        List<Item> problemItems = itemFacade.isItemRelationshipHaveCircularReference(relationshipTypeId, parentItemId, proposedChildItemId, linkElementId);
         if (!problemItems.isEmpty()) {
             Item problemItem = problemItems.get(0);
             throw new InvalidObjectState("Entry has a circular reference problem. The item has relationship with " + problemItem + " is on the same relationship branch.");
@@ -177,6 +211,11 @@ public abstract class ItemDomainMachineDesignRelationshipBaseControllerUtility e
     }
 
     protected boolean isAllowMultipleRelationships() {
+        return false;
+    }
+
+    // True when relationships are tagged with (and scoped to) the top-level node of their tree.
+    public boolean isScopedByTree() {
         return false;
     }
 

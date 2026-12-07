@@ -235,6 +235,11 @@ public class ItemDomainMachineDesignControlControllerUtility extends ItemDomainM
     }
 
     @Override
+    public EntityTypeName getRelationshipMachineEntityTypeName() {
+        return EntityTypeName.control;
+    }
+
+    @Override
     protected boolean isAllowMultipleRelationships() {
         return true; 
     }

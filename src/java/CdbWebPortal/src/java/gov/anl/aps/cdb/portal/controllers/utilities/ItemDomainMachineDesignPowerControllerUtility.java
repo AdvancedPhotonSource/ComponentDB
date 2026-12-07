@@ -54,5 +54,10 @@ public class ItemDomainMachineDesignPowerControllerUtility extends ItemDomainMac
     public ItemElementRelationshipTypeNames getRelationshipTypeName() {
         return ItemElementRelationshipTypeNames.power;
     }
+
+    @Override
+    public EntityTypeName getRelationshipMachineEntityTypeName() {
+        return EntityTypeName.power;
+    }
     
 }
