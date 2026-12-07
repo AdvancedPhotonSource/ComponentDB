@@ -62,6 +62,22 @@ See LICENSE file.
                 <ui:param name="removeRelatedItemLabel"
                           value="Remove relationship"/> 
             </ui:include>
+
+            <p:menuitem value="Move up" 
+                        icon="fa fa-arrow-up"
+                        update="machineDesignDualListViewOutputPanel"
+                        disabled="#{disabledEditContextMenuItemForSelection}"
+                        onclick="PF('loadingDialog').show()"
+                        oncomplete="PF('loadingDialog').hide()"
+                        action="#{entityController.moveSelectedRelationshipUp()}"/> 
+
+            <p:menuitem value="Move down" 
+                        icon="fa fa-arrow-down"
+                        update="machineDesignDualListViewOutputPanel"
+                        disabled="#{disabledEditContextMenuItemForSelection}"
+                        onclick="PF('loadingDialog').show()"
+                        oncomplete="PF('loadingDialog').hide()"
+                        action="#{entityController.moveSelectedRelationshipDown()}"/> 
             
             <p:menuitem value="Show in housing hierarchy" 
                     icon="fa fa-code" 

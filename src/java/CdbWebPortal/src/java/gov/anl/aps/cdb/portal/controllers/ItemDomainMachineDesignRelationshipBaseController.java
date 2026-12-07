@@ -19,6 +19,7 @@ import gov.anl.aps.cdb.portal.model.db.entities.Item;
 import gov.anl.aps.cdb.portal.model.db.entities.ItemDomainMachineDesign;
 import gov.anl.aps.cdb.portal.model.db.entities.ItemElement;
 import gov.anl.aps.cdb.portal.model.db.entities.ItemElementRelationship;
+import gov.anl.aps.cdb.portal.model.db.entities.UserInfo;
 import gov.anl.aps.cdb.portal.utilities.SessionUtility;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +27,7 @@ import java.util.Objects;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.primefaces.event.NodeSelectEvent;
+import org.primefaces.model.TreeNode;
 
 public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineRelationshipControllerUtility extends ItemDomainMachineDesignRelationshipBaseControllerUtility> extends ItemDomainMachineDesignBaseController<ItemDomainMachineDesignRelationshipTreeNode, MachineRelationshipControllerUtility, ItemGenericLazyDataModel, ItemDomainMachineDesignSettings> {
 
@@ -193,6 +195,59 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
     protected void performApplyRelationship() throws InvalidArgument, InvalidObjectState {
         ItemDomainMachineDesignRelationshipBaseControllerUtility controllerUtility = getControllerUtility();
         controllerUtility.applyRelationship(machineRelatedByCurrent, getCurrent(), null, getSelectedTreeLinkElement());
+    }
+
+    public void moveSelectedRelationshipUp() {
+        moveSelectedRelationship(true);
+    }
+
+    public void moveSelectedRelationshipDown() {
+        moveSelectedRelationship(false);
+    }
+
+    // Reorders the selected related node among its siblings in the current tree.
+    private void moveSelectedRelationship(boolean moveUp) {
+        ItemDomainMachineDesignBaseTreeNode selectedNode = getSelectedItemInListTreeTable();
+        if (selectedNode == null || selectedNode.getParent() == null || selectedNode.getParent().getElement() == null) {
+            SessionUtility.addWarningMessage("No relationship selected", "Select a related node and try again.");
+            return;
+        }
+        ItemDomainMachineDesignBaseTreeNode parentNode = selectedNode.getParent();
+        Item childItem = selectedNode.getElement().getContainedItem();
+        Item parentItem = parentNode.getElement().getContainedItem();
+        if (!(childItem instanceof ItemDomainMachineDesign) || !(parentItem instanceof ItemDomainMachineDesign)) {
+            SessionUtility.addWarningMessage("Invalid selection", "Only related machine elements can be moved.");
+            return;
+        }
+        ItemDomainMachineDesign parentMachine = (ItemDomainMachineDesign) parentItem;
+
+        ItemDomainMachineDesignRelationshipBaseControllerUtility controllerUtility = getControllerUtility();
+        try {
+            controllerUtility.moveTreeChildRelationship(parentMachine, (ItemDomainMachineDesign) childItem, getSelectedTreeLinkElement(), moveUp);
+            controllerUtility.update(parentMachine, (UserInfo) SessionUtility.getUser());
+        } catch (CdbException | RuntimeException ex) {
+            LOGGER.error(ex);
+            SessionUtility.addErrorMessage("Error", ex.getMessage());
+            return;
+        }
+
+        // Swap with the neighboring related node in place to keep expansion state.
+        List<TreeNode> siblings = parentNode.getChildren();
+        int index = siblings.indexOf(selectedNode);
+        int neighborIndex = -1;
+        int step = moveUp ? -1 : 1;
+        for (int i = index + step; i >= 0 && i < siblings.size(); i += step) {
+            if (ItemDomainMachineDesignRelationshipTreeNode.MachineTreeRelationshipConfiguration.RELATIONSHIP_CHILD_NODE_TYPE.equals(siblings.get(i).getType())) {
+                neighborIndex = i;
+                break;
+            }
+        }
+        if (index < 0 || neighborIndex < 0) {
+            resetListDataModel();
+            return;
+        }
+        siblings.remove(index);
+        siblings.add(neighborIndex, selectedNode);
     }
 
     protected boolean isScopedByTree() {
