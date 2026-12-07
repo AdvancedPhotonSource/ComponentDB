@@ -318,7 +318,9 @@ BEGIN
 	INNER JOIN item on vitem1.item_id = item.id	
 	WHERE ier.relationship_type_id = relationship_type_id and vitem2.item_id = item_id
 	AND ier.link_item_element_id = link_element_id
-	AND (parent_relationship_id IS NULL OR ier.relationship_id_for_parent = parent_relationship_id or ier.relationship_id_for_parent is null);
+	AND (parent_relationship_id IS NULL OR ier.relationship_id_for_parent = parent_relationship_id or ier.relationship_id_for_parent is null)
+	-- first_sort_order is the child's position under its parent; unsorted children last.
+	ORDER BY ier.first_sort_order IS NULL, ier.first_sort_order, item.name;
 END //
 
 DROP PROCEDURE IF EXISTS fetch_relationship_parent_items_by_link;//
