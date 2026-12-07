@@ -24,14 +24,9 @@ See LICENSE file.
     </p:column>
 
     <p:column>
-        <ui:param name="locataionMenuModelActionName"
-                  value="#{locataionMenuModelActionName != null 
-                           ? locataionMenuModelActionName
-                           : 'getItemLocataionDefaultMenuModel'}" /> 
-
-        <ui:param name="locataionMenuModelObjectParam"
-                  value="#{locataionMenuModelObjectParam != null 
-                           ? locataionMenuModelObjectParam 
+        <ui:param name="locationPathItemObject"
+                  value="#{locationPathItemObject != null 
+                           ? locationPathItemObject 
                            : itemObject}" />
 
         <ui:param name="locationEditable"
@@ -73,10 +68,10 @@ See LICENSE file.
             </f:facet>
             <f:facet name="input">
                 <p:outputPanel rendered="#{itemDomainLocationController.renderLocationInplaceEditTieredMenu}">
-                    <p:tieredMenu model="#{locatableItemController[locataionMenuModelActionName](locataionMenuModelObjectParam, 'locationSelectTieredMenuInplaceEdit')}"
-                                  id="locationSelectTieredMenuInplaceEdit"
-                                  toggleEvent="hover"
-                                  autoDisplay="false"/>
+                    <ui:include src="locatableItemLocationAutoComplete.xhtml">
+                        <ui:param name="itemObject" value="#{locationPathItemObject}" />
+                        <ui:param name="viewName" value="InplaceEdit" />
+                    </ui:include>
                 </p:outputPanel>
             </f:facet>
         </p:inplace>

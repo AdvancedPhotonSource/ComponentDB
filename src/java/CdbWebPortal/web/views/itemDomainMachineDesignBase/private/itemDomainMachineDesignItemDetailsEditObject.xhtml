@@ -52,11 +52,11 @@ See LICENSE file.
                   rendered="#{newMachineDesignCreation and !currentViewIsTemplate}"/>
     <p:outputPanel styleClass="locationTieredMenuPickerContainer" 
                    rendered="#{newMachineDesignCreation and !currentViewIsTemplate}">
-        <ui:param name="locationTieredMenuUpdateTarget"
-                  value="locationSelectTieredMenu#{viewName}" />
-        <p:tieredMenu model="#{locatableItemController.getMachineDesignLocationMenuModel(newItemElement, locationTieredMenuUpdateTarget)}"
-                      id="#{locationTieredMenuUpdateTarget}"
-                      toggleEvent="hover"/>                
+        <ui:include src="../../locatableItem/private/locatableItemLocationAutoComplete.xhtml">
+            <ui:param name="itemObject"
+                      value="#{locatableItemController.getLocationPathItemForElement(containedItem, newItemElement)}" />
+            <ui:param name="viewName" value="MdElement#{viewName}" />
+        </ui:include>
     </p:outputPanel>
 
     <h:outputText value="Project"

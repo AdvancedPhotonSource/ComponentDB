@@ -40,10 +40,11 @@ See LICENSE file.
 
         <p:outputPanel rendered="#{rowItemViewUUID == activeLocationEditViewUUID}" >
             <p:panelGrid layout="tabular" columns="3">            
-                <p:tieredMenu model="#{locatableItemController.getItemLocataionDefaultMenuModel(itemListObject, 'locationSelectMultiEditInplaceEdit')}"
-                              id="locationSelectMultiEditInplaceEdit"
-                              toggleEvent="hover"
-                              autoDisplay="false"/>
+                <!-- Only one row is in location edit at a time, so a fixed viewName keeps the widgetVar unique. -->
+                <ui:include src="locatableItemLocationAutoComplete.xhtml">
+                    <ui:param name="itemObject" value="#{itemListObject}" />
+                    <ui:param name="viewName" value="MultiEditInplaceEdit" />
+                </ui:include>
 
                 <p:commandLink id="LocationMultiEdieDeactivateEditLocaton"
                                styleClass="fa-link-icon fa-icon fa fa-close"

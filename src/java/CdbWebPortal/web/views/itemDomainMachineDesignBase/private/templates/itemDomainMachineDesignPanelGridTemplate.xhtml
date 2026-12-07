@@ -37,10 +37,8 @@ See LICENSE file.
 
     <ui:define name="additionalItemInformation">
         <ui:include src="../#{locationObjectSrc}" >
-            <ui:param name="locataionMenuModelActionName" 
-                      value="getMachineDesignLocationMenuModel" /> 
-            <ui:param name="locataionMenuModelObjectParam"
-                      value="#{entityController.getCurrentHierarchyItemElementForItem(itemObject)}" /> 
+            <ui:param name="locationPathItemObject"
+                      value="#{locatableItemController.getLocationPathItemForElement(itemObject, entityController.getCurrentHierarchyItemElementForItem(itemObject))}" /> 
         </ui:include>
 
         <h:outputText value="Assigned Item" />
