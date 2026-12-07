@@ -14,8 +14,10 @@ import gov.anl.aps.cdb.portal.model.db.entities.ItemDomainCatalog;
 import gov.anl.aps.cdb.portal.model.db.entities.ItemDomainInventory;
 import gov.anl.aps.cdb.portal.model.db.entities.ItemDomainMachineDesign;
 import gov.anl.aps.cdb.portal.model.db.entities.ItemElement;
+import gov.anl.aps.cdb.portal.model.db.entities.ItemElementRelationship;
 import gov.anl.aps.cdb.portal.model.db.entities.UserInfo;
 import gov.anl.aps.cdb.portal.utilities.SessionUtility;
+import java.util.ArrayList;
 import java.util.List;
 import jakarta.enterprise.context.SessionScoped;
 import jakarta.inject.Named;
@@ -206,6 +208,46 @@ public class ItemDomainMachineDesignController extends ItemDomainMachineDesignBa
 
         SessionUtility.addErrorMessage("Error", "Cannot load details for a non machine design.");
         return null;
+    }
+
+    public String showInRelationshipHierarchyForSelectedTreeNode() {
+        updateCurrentUsingSelectedItemInTreeTable();
+
+        ItemDomainMachineDesign item = getCurrent();
+        if (item == null) {
+            SessionUtility.addErrorMessage("Error", "Cannot load details for a non machine design.");
+            return null;
+        }
+
+        int relationshipId = ItemElementRelationshipTypeNames.genericMachine.getDbId();
+        List<ItemElementRelationship> parentRelationships = item.getRelationshipParentRelationships(relationshipId, null);
+
+        if (parentRelationships.isEmpty()) {
+            SessionUtility.addErrorMessage("No relationship",
+                    "This item does not show up in any relationship hierarchy.");
+            return null;
+        }
+
+        // Expansion follows the first tree; list the others for the user.
+        List<String> treeNames = new ArrayList<>();
+        for (ItemElementRelationship ier : parentRelationships) {
+            ItemElement treeLinkElement = ier.getLinkItemElement();
+            if (treeLinkElement == null) {
+                continue;
+            }
+            String treeName = treeLinkElement.getParentItem().getName();
+            if (!treeNames.contains(treeName)) {
+                treeNames.add(treeName);
+            }
+        }
+        if (treeNames.size() > 1) {
+            SessionUtility.addInfoMessage("Multiple relationship hierarchies",
+                    "Showing " + treeNames.get(0) + ". Item is also in: " + String.join(", ", treeNames.subList(1, treeNames.size())));
+        }
+
+        String redirect = "/views/itemDomainMachineDesignRelationship/list";
+        redirect += "?id=" + item.getId() + "&faces-redirect=true";
+        return redirect;
     }
 
     @Override
