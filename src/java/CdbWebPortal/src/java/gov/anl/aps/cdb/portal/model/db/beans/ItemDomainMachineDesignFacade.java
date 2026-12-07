@@ -131,6 +131,14 @@ public class ItemDomainMachineDesignFacade extends ItemFacadeBase<ItemDomainMach
         ); 
     }
     
+    public List<ItemDomainMachineDesign> getTopLevelMachineDesignRelationship() {
+        return findByDomainAndEntityTypeAndTopLevelExcludeEntityType(
+                ItemDomainName.machineDesign.getValue(),
+                EntityTypeName.relationship.getValue(),
+                EntityTypeName.deleted.getValue()
+        ); 
+    }
+    
     public List<ItemDomainMachineDesign> getTopLevelMachineDesignInventory() {        
         return findByDomainAndEntityTypeAndTopLevelOrderByDerivedFromItemExcludeEntityType(
                 ItemDomainName.machineDesign.getValue(),

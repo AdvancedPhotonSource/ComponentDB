@@ -16,6 +16,7 @@ import gov.anl.aps.cdb.portal.controllers.ItemDomainMachineDesignDeletedItemsCon
 import gov.anl.aps.cdb.portal.controllers.ItemDomainMachineDesignIOCController;
 import gov.anl.aps.cdb.portal.controllers.ItemDomainMachineDesignInventoryController;
 import gov.anl.aps.cdb.portal.controllers.ItemDomainMachineDesignPowerController;
+import gov.anl.aps.cdb.portal.controllers.ItemDomainMachineDesignRelationshipController;
 import gov.anl.aps.cdb.portal.controllers.utilities.ItemDomainMachineDesignBaseControllerUtility;
 import gov.anl.aps.cdb.portal.controllers.utilities.ItemDomainMachineDesignControlControllerUtility;
 import gov.anl.aps.cdb.portal.controllers.utilities.ItemDomainMachineDesignControllerUtility;
@@ -23,6 +24,7 @@ import gov.anl.aps.cdb.portal.controllers.utilities.ItemDomainMachineDesignDelet
 import gov.anl.aps.cdb.portal.controllers.utilities.ItemDomainMachineDesignIOCControllerUtility;
 import gov.anl.aps.cdb.portal.controllers.utilities.ItemDomainMachineDesignInventoryControllerUtility;
 import gov.anl.aps.cdb.portal.controllers.utilities.ItemDomainMachineDesignPowerControllerUtility;
+import gov.anl.aps.cdb.portal.controllers.utilities.ItemDomainMachineDesignRelationshipControllerUtility;
 import gov.anl.aps.cdb.mqtt.metadata.MachineAddChange;
 import gov.anl.aps.cdb.mqtt.metadata.MachineAssignedItemChange;
 import gov.anl.aps.cdb.mqtt.metadata.MachineRepresentedElementChange;
@@ -293,6 +295,8 @@ public class ItemDomainMachineDesign extends LocatableStatusItem {
             return ItemDomainMachineDesignControlController.getInstance();
         } else if (isItemPower(this)) {
             return ItemDomainMachineDesignPowerController.getInstance();
+        } else if (isItemRelationship(this)) {
+            return ItemDomainMachineDesignRelationshipController.getInstance();
         } else if (isItemIOC(this)) {
             return ItemDomainMachineDesignIOCController.getInstance(); 
         }
@@ -306,6 +310,9 @@ public class ItemDomainMachineDesign extends LocatableStatusItem {
         }
         if (isItemPower(this)) {
             return new ItemDomainMachineDesignPowerControllerUtility();
+        }
+        if (isItemRelationship(this)) {
+            return new ItemDomainMachineDesignRelationshipControllerUtility();
         }
         if (isItemDeleted(this)) {
             return new ItemDomainMachineDesignDeletedControllerUtility();
@@ -378,6 +385,10 @@ public class ItemDomainMachineDesign extends LocatableStatusItem {
             parent = top.getParentMachineDesign();
         }
         return top;
+    }
+
+    public static boolean isItemRelationship(Item item) {
+        return isItemEntityType(item, EntityTypeName.relationship.getValue());
     }
 
     public static boolean isItemPower(Item item) {
