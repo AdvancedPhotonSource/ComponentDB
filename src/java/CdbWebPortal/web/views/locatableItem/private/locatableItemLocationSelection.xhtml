@@ -17,10 +17,9 @@ See LICENSE file.
               rendered="#{locationEditable}">
         <p:panelGrid layout="tabular" columns="2" styleClass="noCellPaddingPanelGrid">      
             <p:column>
+                <!-- Lazy autocomplete; a tiered menu rendered the whole location hierarchy into the page. -->
                 <p:outputPanel styleClass="locationTieredMenuPickerContainer" rendered="#{displayLocationSelectionTieredMenu}">
-                    <p:tieredMenu model="#{locatableItemController.getItemLocataionDefaultMenuModel(itemObject)}"
-                                  id="locationSelectTieredMenu#{viewName}"
-                                  toggleEvent="hover"/>
+                    <ui:include src="locatableItemLocationAutoComplete.xhtml" />
                 </p:outputPanel>
                 <p:outputPanel styleClass="locationTreeEditPageContainer" rendered="#{!displayLocationSelectionTieredMenu}" >
                     <ui:include src="locatableItemLocationRelationshipTree.xhtml" />

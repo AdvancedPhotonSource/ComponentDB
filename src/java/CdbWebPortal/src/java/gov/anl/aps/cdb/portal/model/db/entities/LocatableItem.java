@@ -29,6 +29,8 @@ public abstract class LocatableItem extends Item {
     private transient String locationString;
     private transient String housingString;
     private transient DefaultMenuModel locationMenuModel;
+    // Text of the drill-down location autocomplete; defaults to the current location path.
+    private transient String locationPathInput;
     private transient ItemDomainLocation importLocationItem = null;
     private transient String importLocationDetails = null;
     private transient boolean loadedImportLocationItem = false;
@@ -48,6 +50,7 @@ public abstract class LocatableItem extends Item {
         locationString = null;
         housingString = null;
         locationMenuModel = null;
+        locationPathInput = null;
         originalLocationLoaded = false;
         locationRelationship = null;
         membershipLocation = null;
@@ -98,6 +101,18 @@ public abstract class LocatableItem extends Item {
 
     public void setLocationMenuModel(DefaultMenuModel locationMenuModel) {
         this.locationMenuModel = locationMenuModel;
+    }
+
+    @JsonIgnore
+    public String getLocationPathInput() {
+        if (locationPathInput == null) {
+            locationPathInput = LocatableItemController.getInstance().getLocationPathForItem(this);
+        }
+        return locationPathInput;
+    }
+
+    public void setLocationPathInput(String locationPathInput) {
+        this.locationPathInput = locationPathInput;
     }
 
     @JsonIgnore

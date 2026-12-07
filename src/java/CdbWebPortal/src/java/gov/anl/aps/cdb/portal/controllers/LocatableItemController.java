@@ -30,12 +30,17 @@ import gov.anl.aps.cdb.portal.model.db.utilities.ItemUtility;
 import gov.anl.aps.cdb.portal.utilities.SessionUtility;
 import gov.anl.aps.cdb.portal.view.objects.ItemHierarchyCache;
 import gov.anl.aps.cdb.portal.view.objects.LocationHistoryObject;
+import gov.anl.aps.cdb.portal.view.objects.LocationPathOption;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import org.primefaces.PrimeFaces;
 import jakarta.ejb.EJB;
 import jakarta.enterprise.context.SessionScoped;
 import jakarta.inject.Named;
@@ -774,6 +779,175 @@ public class LocatableItemController implements Serializable {
                 item.setLocationMenuModel(itemLocationMenuModel);
             }
             return item.getLocationMenuModel();
+        }
+        return null;
+    }
+
+    private static final int LOCATION_PATH_SEARCH_LIMIT = 50;
+    private static final String CLEAR_LOCATION_VALUE = "\u2715 Clear location";
+
+    // Suggestions from the last autocomplete query, keyed by submitted value.
+    private Map<String, LocationPathOption> lastLocationPathOptions = new HashMap<>();
+
+    public String getLocationPathForItem(LocatableItem item) {
+        if (item == null) {
+            return "";
+        }
+        // Stale suggestions could relabel the freshly derived input text.
+        lastLocationPathOptions = new HashMap<>();
+        setItemLocationInfo(item, false, false);
+        List<ItemDomainLocation> hierarchy = getLocationHierarchyListForItem(item);
+        if (hierarchy == null) {
+            return "";
+        }
+        List<String> names = new ArrayList<>();
+        for (ItemDomainLocation location : hierarchy) {
+            names.add(location.getName());
+        }
+        return String.join(LocationPathOption.PATH_SEPARATOR, names);
+    }
+
+    /**
+     * Drill-down autocomplete: "A › B › txt" lists children of A › B matching
+     * txt; a query without a separator searches all locations by name.
+     */
+    public List<String> completeLocationPath(String query) {
+        List<String> values = new ArrayList<>();
+        for (LocationPathOption option : generateLocationPathOptions(query)) {
+            values.add(option.getValue());
+        }
+        return values;
+    }
+
+    /**
+     * Suggestion label for a value; PrimeFaces also calls this with the
+     * input's current value, which may not be a suggestion.
+     */
+    public String getLocationPathOptionLabel(String value) {
+        LocationPathOption option = lastLocationPathOptions.get(value);
+        return option != null ? option.getDisplayLabel() : value;
+    }
+
+    private List<LocationPathOption> generateLocationPathOptions(String query) {
+        List<LocationPathOption> options = new ArrayList<>();
+        String trimmedQuery = query == null ? "" : query.trim();
+        List<ItemHierarchyCache> topLevel = getLocationItemHierarchyCaches();
+
+        if (trimmedQuery.isEmpty()) {
+            options.add(new LocationPathOption(null, CLEAR_LOCATION_VALUE, CLEAR_LOCATION_VALUE, false, LocationPathOption.Kind.CLEAR));
+            addLocationChildOptions(options, topLevel, "", "");
+        } else if (!query.contains(LocationPathOption.PATH_SEPARATOR_CHAR)) {
+            searchLocationOptions(options, topLevel, new ArrayList<>(), trimmedQuery.toLowerCase(Locale.ROOT));
+        } else {
+            String[] segments = query.split(LocationPathOption.PATH_SEPARATOR_CHAR, -1);
+            List<ItemHierarchyCache> level = topLevel;
+            ItemHierarchyCache parent = null;
+            List<String> parentNames = new ArrayList<>();
+            for (int i = 0; i < segments.length - 1; i++) {
+                parent = findLocationCacheByName(level, segments[i].trim());
+                if (parent == null) {
+                    lastLocationPathOptions = new HashMap<>();
+                    return options;
+                }
+                parentNames.add(parent.getParentItem().getName());
+                level = parent.getChildrenItem();
+            }
+            String parentPath = String.join(LocationPathOption.PATH_SEPARATOR, parentNames);
+            options.add(new LocationPathOption(toLocation(parent), parentPath,
+                    "\u2713 Use " + parent.getParentItem().getName(), false, LocationPathOption.Kind.USE_PARENT));
+            String filter = segments[segments.length - 1].trim().toLowerCase(Locale.ROOT);
+            addLocationChildOptions(options, level, parentPath + LocationPathOption.PATH_SEPARATOR, filter);
+        }
+
+        Map<String, LocationPathOption> optionMap = new HashMap<>();
+        for (LocationPathOption option : options) {
+            optionMap.putIfAbsent(option.getValue(), option);
+        }
+        lastLocationPathOptions = optionMap;
+        return options;
+    }
+
+    /**
+     * itemSelect handler: drills into locations with children, otherwise sets
+     * the location. Adds callback param locationDrill so the view reopens the
+     * suggestion list on the next level.
+     */
+    public void locationPathSelected(LocatableItem item) {
+        if (item == null) {
+            return;
+        }
+        LocationPathOption option = lastLocationPathOptions.get(item.getLocationPathInput());
+        if (option == null) {
+            item.setLocationPathInput(null);
+            return;
+        }
+        lastLocationPathOptions = new HashMap<>();
+
+        if (option.isDrillDown()) {
+            item.setLocationPathInput(option.getValue() + LocationPathOption.PATH_SEPARATOR);
+            PrimeFaces.current().ajax().addCallbackParam("locationDrill", true);
+            return;
+        }
+
+        ItemDomainLocation location = option.getKind() == LocationPathOption.Kind.CLEAR ? null : option.getLocation();
+        updateLocationForItem(item, location, null);
+        // Re-derive the text from the saved location.
+        item.setLocationPathInput(null);
+    }
+
+    private void addLocationChildOptions(List<LocationPathOption> options, List<ItemHierarchyCache> level, String valuePrefix, String filter) {
+        if (level == null) {
+            return;
+        }
+        for (ItemHierarchyCache cache : level) {
+            String name = cache.getParentItem().getName();
+            if (!filter.isEmpty() && (name == null || !name.toLowerCase(Locale.ROOT).contains(filter))) {
+                continue;
+            }
+            options.add(new LocationPathOption(toLocation(cache), valuePrefix + name, name,
+                    hasLocationChildren(cache), LocationPathOption.Kind.LOCATION));
+        }
+    }
+
+    private void searchLocationOptions(List<LocationPathOption> options, List<ItemHierarchyCache> level, List<String> pathNames, String filter) {
+        if (level == null) {
+            return;
+        }
+        for (ItemHierarchyCache cache : level) {
+            if (options.size() >= LOCATION_PATH_SEARCH_LIMIT) {
+                return;
+            }
+            String name = cache.getParentItem().getName();
+            pathNames.add(name);
+            if (name != null && name.toLowerCase(Locale.ROOT).contains(filter)) {
+                String path = String.join(LocationPathOption.PATH_SEPARATOR, pathNames);
+                options.add(new LocationPathOption(toLocation(cache), path, path,
+                        hasLocationChildren(cache), LocationPathOption.Kind.LOCATION));
+            }
+            searchLocationOptions(options, cache.getChildrenItem(), pathNames, filter);
+            pathNames.remove(pathNames.size() - 1);
+        }
+    }
+
+    private ItemHierarchyCache findLocationCacheByName(List<ItemHierarchyCache> level, String name) {
+        if (level == null) {
+            return null;
+        }
+        for (ItemHierarchyCache cache : level) {
+            if (name.equalsIgnoreCase(cache.getParentItem().getName())) {
+                return cache;
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasLocationChildren(ItemHierarchyCache cache) {
+        return cache.getChildrenItem() != null && !cache.getChildrenItem().isEmpty();
+    }
+
+    private static ItemDomainLocation toLocation(ItemHierarchyCache cache) {
+        if (cache != null && cache.getParentItem() instanceof ItemDomainLocation) {
+            return (ItemDomainLocation) cache.getParentItem();
         }
         return null;
     }
