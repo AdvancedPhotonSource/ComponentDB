@@ -85,7 +85,27 @@ class MachineDesign(CdbSeleniumModuleBase):
 	def navigate_to_machine_design(self):
 		self._navigate_to_dropdown('designMenubarDropdownButton', 'machineDesignMenubarButton', 'itemDomainMachineDesign/list')
 
+	CREATE_SAVE_BUTTON_ID = 'addComponentForm:itemMachineDesignCreateSaveButton'
+	CREATE_CANCEL_BUTTON_ID = 'addComponentForm:itemMachineDesignCreateCancelButton'
+	CREATE_LOCATION_SEARCH_BUTTON_ID = 'addComponentForm:locationSelectButton'
+	VIEW_LOCATION_XPATH = '//*[contains(@id, "locationViewOutputEditable")]'
+
 	def add_machine_design(self, name, description, project='APS-OPS', alternateName=None):
+		self._fill_machine_design_create_form(name, description, project, alternateName)
+		self._save_machine_design_create_form()
+
+		# Click 'Return'
+		self._click_on_id('%s:itemMachineDesignViewDoneButton' % self.VIEW_FORM_NAME)
+
+		self._wait_for_url_contains('itemDomainMachineDesign/list')
+
+	def _save_machine_design_create_form(self):
+		# A cut-off create page (e.g. huge location menu) is missing Save; fail clearly instead of timing out on click.
+		self._wait_for_visible_id(self.CREATE_SAVE_BUTTON_ID)
+		self._click_on_id(self.CREATE_SAVE_BUTTON_ID)
+		self._wait_for_url_contains('itemDomainMachineDesign/view')
+
+	def _fill_machine_design_create_form(self, name, description, project, alternateName=None):
 		self._wait_for_id_and_click('itemMachineDesignListForm:itemMachineDesignAddButton')
 
 		nameInput = self._wait_for_id('addComponentForm:nameInputText')
@@ -107,14 +127,20 @@ class MachineDesign(CdbSeleniumModuleBase):
 
 		self._click_on_id('addComponentForm:itemProjectSelectCB')
 
-		self._click_on_id('addComponentForm:itemMachineDesignCreateSaveButton')
+	def test_create_page_location(self, test, name, project, drill_path, search_text, search_path):
+		"""Create page renders fully, location is picked by drill-down then search, and is saved."""
+		self._fill_machine_design_create_form(name, 'Location picker test', project)
 
-		self._wait_for_url_contains('itemDomainMachineDesign/view')
+		for element_id in (self.CREATE_SAVE_BUTTON_ID, self.CREATE_CANCEL_BUTTON_ID, self.CREATE_LOCATION_SEARCH_BUTTON_ID):
+			test.assertTrue(self._wait_for_visible_id(element_id).is_displayed(),
+							msg='%s is not visible on the create page' % element_id)
 
-		# Click 'Return'
-		self._click_on_id('%s:itemMachineDesignViewDoneButton' % self.VIEW_FORM_NAME)
+		self._select_location_by_drill_down(drill_path)
+		self._select_location_by_search(search_text, search_path)
 
-		self._wait_for_url_contains('itemDomainMachineDesign/list')
+		self._save_machine_design_create_form()
+		location_text = self._wait_for_visible_xpath(self.VIEW_LOCATION_XPATH).text
+		test.assertIn(search_path[-1], location_text, msg='Saved location not shown on view page')
 
 	def _find_xpath_of_selected_item(self, expectedName = None):
 		tbody = self._find_by_id(MachineDesign.TBODY_ID)

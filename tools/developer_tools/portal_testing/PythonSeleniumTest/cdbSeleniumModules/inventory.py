@@ -118,6 +118,22 @@ class Inventory(ItemBase):
         self._click_on_id('%s:%sEditViewButton' % (self.EDIT_FORM_NAME, self.ENTITY_TYPE_NAME))
         self._wait_for_url_contains('%s/view' % self.VIEW_BASE_NAME)
 
+    def test_edit_location(self, test, inventory_id, drill_path):
+        """Pick a location on the edit page via the drill-down autocomplete and save it."""
+        self._open_inventory_by_id(inventory_id)
+        self._click_on_id('%s:%sViewEditButton' % (self.VIEW_FORM_NAME, self.ENTITY_TYPE_NAME))
+        self._wait_for_url_contains('%s/edit' % self.VIEW_BASE_NAME)
+
+        self._select_location_by_drill_down(drill_path)
+
+        save_id = '%s:%sEditSaveButton' % (self.EDIT_FORM_NAME, self.ENTITY_TYPE_NAME)
+        self._wait_for_visible_id(save_id)
+        self._click_on_id(save_id)
+        self._wait_for_url_contains('%s/view' % self.VIEW_BASE_NAME)
+
+        location_text = self._wait_for_visible_xpath('//*[contains(@id, "locationViewOutputEditable")]').text
+        test.assertIn(drill_path[-1], location_text, msg='Saved location not shown on view page')
+
     def test_inventory_detail_page(self, test):
         self._click_on_xpath(self.DATA_TABLE_XPATH_FORMULA % (self.LIST_FORM_NAME, self.ENTITY_TYPE_NAME, self.COLUMN_IDX))
         self._wait_for_url_contains('%s/view' % self.VIEW_BASE_NAME)

@@ -205,6 +205,56 @@ class CdbSeleniumModuleBase:
 		element = self._find_by_xpath(xpath)
 		return element.get_attribute(attribute)
 
+	# Drill-down location autocomplete (locatableItem/private/locatableItemLocationAutoComplete.xhtml).
+	LOCATION_PATH_SEPARATOR = ' \u203a '
+	LOCATION_AUTOCOMPLETE_INPUT_XPATH = '//span[contains(@id, "locationPathAutoComplete")]//input[contains(@class, "ui-autocomplete-input")]'
+	LOCATION_AUTOCOMPLETE_DROPDOWN_XPATH = '//span[contains(@id, "locationPathAutoComplete")]//button[contains(@class, "ui-autocomplete-dropdown")]'
+	# Entries with children carry a trailing separator marker.
+	LOCATION_SUGGESTION_XPATH_FORMULA = ('//*[contains(@class, "locationPathAutoCompletePanel")]'
+										 '//li[contains(@class, "ui-autocomplete-item")]'
+										 '[normalize-space(.)="%s" or normalize-space(.)="%s \u203a"]')
+	LOCATION_PICKER_TIMEOUT = 30
+
+	def _get_location_autocomplete_value(self):
+		return self._find_by_xpath(self.LOCATION_AUTOCOMPLETE_INPUT_XPATH).get_attribute('value').strip()
+
+	def _click_location_suggestion(self, label):
+		xpath = self.LOCATION_SUGGESTION_XPATH_FORMULA % (label, label)
+		for attempt in range(self.CLICK_RETRY_COUNT):
+			try:
+				WebDriverWait(self.driver, self.LOCATION_PICKER_TIMEOUT).until(
+					EC.visibility_of_element_located((By.XPATH, xpath))).click()
+				break
+			except (ElementClickInterceptedException, StaleElementReferenceException):
+				if attempt == self.CLICK_RETRY_COUNT - 1:
+					raise
+				time.sleep(self.CLICK_RETRY_DELAY)
+		self._wait_for_ajax_idle()
+
+	def _wait_for_location_autocomplete_value(self, expected):
+		WebDriverWait(self.driver, self.LOCATION_PICKER_TIMEOUT).until(
+			lambda driver: self._get_location_autocomplete_value() == expected)
+
+	def _select_location_by_drill_down(self, path):
+		"""Pick a leaf location by opening the dropdown and drilling one level per path entry."""
+		self._wait_for_ui_idle()
+		self._wait_for_clickable_xpath(self.LOCATION_AUTOCOMPLETE_INPUT_XPATH).clear()
+		# dropdownMode=current: an empty input lists the top level.
+		self._wait_for_clickable_xpath(self.LOCATION_AUTOCOMPLETE_DROPDOWN_XPATH).click()
+		for name in path:
+			self._click_location_suggestion(name)
+		self._wait_for_location_autocomplete_value(self.LOCATION_PATH_SEPARATOR.join(path))
+
+	def _select_location_by_search(self, search_text, expected_path):
+		"""Pick a leaf location from the global name search; results are labeled by full path."""
+		self._wait_for_ui_idle()
+		location_input = self._wait_for_clickable_xpath(self.LOCATION_AUTOCOMPLETE_INPUT_XPATH)
+		location_input.clear()
+		location_input.send_keys(search_text)
+		expected = self.LOCATION_PATH_SEPARATOR.join(expected_path)
+		self._click_location_suggestion(expected)
+		self._wait_for_location_autocomplete_value(expected)
+
 	def _read_data_table(self, form_name, table_id):
 		headerRowXpath = '//*[@id="%s:%sContent_head"]/tr' % (form_name, table_id)
 		header = self._wait_for_xpath(headerRowXpath)
