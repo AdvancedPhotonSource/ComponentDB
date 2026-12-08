@@ -8,7 +8,7 @@ See LICENSE file.
                 xmlns:ui="jakarta.faces.facelets"                                
                 xmlns:p="http://primefaces.org/ui">
 
-    <p:commandButton value="Cancel"
+    <p:commandButton value="#{empty cancelButtonLabel ? 'Cancel' : cancelButtonLabel}"
                      icon="fa fa-times"
                      update="@form"
                      ajax="false"

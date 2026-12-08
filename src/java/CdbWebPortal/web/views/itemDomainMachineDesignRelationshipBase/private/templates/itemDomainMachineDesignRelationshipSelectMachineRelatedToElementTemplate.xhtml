@@ -6,6 +6,7 @@ See LICENSE file.
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <ui:composition xmlns="http://www.w3.org/1999/xhtml"
                 xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui"
                 template="../../../itemDomainMachineDesignBase/private/templates/itemDomainMachineDesignSelectMachinePanelTemplate.xhtml">        
 
     <ui:define name="selectMachinePanelParams">
@@ -31,8 +32,33 @@ See LICENSE file.
                   value="machineRelatedByCurrentItemSelected"/>
         <ui:param name="machineSelectSavefunction"
                   value="saveSelectedMachineRelatedByCurrent" /> 
+        <ui:param name="saveButtonLabel"
+                  value="Add" /> 
+        <ui:param name="saveButtonIcon"
+                  value="fa fa-arrow-left" /> 
+        <ui:param name="cancelButtonLabel"
+                  value="Done" /> 
 
     </ui:define> 
+
+    <ui:define name="selectMachinePanelPrompt">
+        <ui:param name="relationshipTarget"
+                  value="#{entityController.relationshipTarget}" /> 
+        <p:outputPanel styleClass="listConfigurationTreeSelectionTarget">
+            <p style="margin-top: 0;">
+                Select a node in the hierarchy on the left, then select a machine below and click <b>Add</b> to add it to that node.
+                Repeat for as many nodes as needed and click <b>Done</b> when finished.
+            </p>
+            <p>
+                <ui:fragment rendered="#{relationshipTarget != null}">
+                    Adding to: <b>#{relationshipTarget.name}</b>
+                </ui:fragment>
+                <ui:fragment rendered="#{relationshipTarget == null}">
+                    <i>No node selected on the left.</i>
+                </ui:fragment>
+            </p>
+        </p:outputPanel>
+    </ui:define>
 
 </ui:composition>
 

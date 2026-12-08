@@ -756,9 +756,24 @@ public abstract class ItemDomainMachineDesignBaseController<MachineTreeNode exte
         displayAddMDMoveExistingConfigurationPanel = true;
     }
 
+    /**
+     * Keeps the list tree selectable while a configuration panel is open, so
+     * the right panel can act on each newly selected node.
+     */
+    public boolean isDisplayListConfigurationTreeSelectable() {
+        return false;
+    }
+
+    /**
+     * Called when a list tree node is selected while
+     * {@link #isDisplayListConfigurationTreeSelectable()} is true.
+     */
+    public void listConfigurationTreeNodeSelected() {
+    }
+
     public boolean isDisplayDualViewBlockUI() {
         if (displayListConfigurationView) {
-            if (!displayListViewItemDetailsView) {
+            if (!displayListViewItemDetailsView && !isDisplayListConfigurationTreeSelectable()) {
                 return true;
             }
         }

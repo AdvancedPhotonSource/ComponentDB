@@ -141,9 +141,9 @@ public class ItemDomainMachineDesignControlController extends ItemDomainMachineD
     }
 
     @Override
-    public void prepareSelectMachinedRelatedByNode() {
-        super.prepareSelectMachinedRelatedByNode(); 
-        parentControlledNode = getParentOfSelectedItemInHierarchy(); 
+    protected void relationshipTargetChanged() {
+        super.relationshipTargetChanged(); 
+        parentControlledNode = getSelectedItemInListTreeTable() != null ? getParentOfSelectedItemInHierarchy() : null; 
         linksOnlyToParentControlledNode = false; 
     }    
     

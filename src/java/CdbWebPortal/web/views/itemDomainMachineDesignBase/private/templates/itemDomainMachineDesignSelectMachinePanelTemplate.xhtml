@@ -18,12 +18,35 @@ See LICENSE file.
         - viewId - appended text to the id of panel.       
         - machineSelectListener - listener to catch the select event from tree table. 
         - machineSelectSavefunction - what happens when user clicks save.
+        - saveButtonLabel (optional) - defaults to Save.
+        - saveButtonIcon (optional) - defaults to fa fa-save.
+        - cancelButtonLabel (optional) - defaults to Cancel.
         -->
     </ui:insert>
 
     <p:panel header="#{selectMachinePanelHeader}"
              id="selectMachinePanel#{viewId}"
              rendered="#{renderMachineDesignSelectPanel}">       
+
+        <ui:insert name="selectMachinePanelPrompt" /> 
+
+        <!--Refreshed when the list tree selection changes (see listConfigurationTreeSelectable).-->
+        <p:outputPanel styleClass="listConfigurationTreeSelectionTarget">
+            <ui:insert name="additionalRelationshipInfoPrompt" /> 
+        </p:outputPanel>
+
+        <!--Buttons above the tree so they stay reachable while browsing long filtered results.-->
+        <p:outputPanel style="margin-bottom: 8px;">
+            <p:commandButton value="#{empty saveButtonLabel ? 'Save' : saveButtonLabel}"
+                             icon="#{empty saveButtonIcon ? 'fa fa-save' : saveButtonIcon}"
+                             action="#{entityController[machineSelectSavefunction]}"
+                             update="@form"
+                             onclick="PF('loadingDialog').show()"
+                             oncomplete="PF('loadingDialog').hide()"/> 
+            <ui:include src="../../../itemDomainMachineDesignBase/private/itemDomainMachineDesignDualColumnListViewCancelButton.xhtml">
+                <ui:param name="cancelButtonLabel" value="#{cancelButtonLabel}" /> 
+            </ui:include>
+        </p:outputPanel>
 
         <ui:decorate template="itemDomainMachineDesignTreeTableTemplate.xhtml">            
             <ui:param name="rendered"
@@ -37,20 +60,10 @@ See LICENSE file.
                         oncomplete="onCompleteSelectMachine()"/>                            
             </ui:define>
         </ui:decorate>
-        
-        <ui:insert name="additionalRelationshipInfoPrompt" /> 
 
         <p:remoteCommand name="onCompleteSelectMachine"                             
                          update="machineDesignDualListViewOutputPanel"                             
                          oncomplete="PF('loadingDialog').hide()"/>           
-
-        <p:commandButton value="Save"
-                         icon="fa fa-save"       
-                         action="#{entityController[machineSelectSavefunction]}"
-                         update="@form"
-                         onclick="PF('loadingDialog').show()"
-                         oncomplete="PF('loadingDialog').hide()"/> 
-        <ui:include src="../../../itemDomainMachineDesignBase/private/itemDomainMachineDesignDualColumnListViewCancelButton.xhtml" />
     </p:panel>
 
 </ui:composition>

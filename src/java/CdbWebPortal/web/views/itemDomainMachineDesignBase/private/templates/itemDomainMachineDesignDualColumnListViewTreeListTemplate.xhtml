@@ -13,6 +13,9 @@ See LICENSE file.
 
     <ui:param name="settingObject" value="#{entityController.settingObject}" /> 
 
+    <ui:param name="listConfigurationTreeSelectable"
+              value="#{entityController.displayListConfigurationTreeSelectable}"/>
+
     <p:hotkey bind="ctrl+e" action="#{entityController.expandSelectedTreeNode()}"
               rendered="#{!dualConfigurationViewEnabled}"
               onstart="PF('loadingDialog').show();"
@@ -38,7 +41,7 @@ See LICENSE file.
 
         <ui:define name="treeTableEvents">            
             <p:ajax event="select"
-                    disabled="#{entityController.displayListViewItemDetailsView}"
+                    disabled="#{entityController.displayListViewItemDetailsView or listConfigurationTreeSelectable}"
                     oncomplete="showLastContextMenu()"
                     update="@form:machineDesignDualViewContextMenuPermissions" />
             
@@ -48,13 +51,24 @@ See LICENSE file.
 
             <!--PF16 right-click selects silently and fires only contextMenu (PF11 also fired select).-->
             <p:ajax event="contextMenu"
-                    disabled="#{entityController.displayListViewItemDetailsView}"
+                    disabled="#{entityController.displayListViewItemDetailsView or listConfigurationTreeSelectable}"
                     oncomplete="showLastContextMenu()"
                     update="@form:machineDesignDualViewContextMenuPermissions" />
 
             <p:ajax event="contextMenu"
                     disabled="#{!entityController.displayListViewItemDetailsView}"
                     onstart="PF('loadingDialog').show(); showDetailsForNewSelection();"/>
+
+            <!--Tree stays usable while a configuration panel is open; panel content reacts to the selection.-->
+            <p:ajax event="select"
+                    disabled="#{!listConfigurationTreeSelectable}"
+                    listener="#{entityController.listConfigurationTreeNodeSelected()}"
+                    update="@(.listConfigurationTreeSelectionTarget)" />
+
+            <p:ajax event="contextMenu"
+                    disabled="#{!listConfigurationTreeSelectable}"
+                    listener="#{entityController.listConfigurationTreeNodeSelected()}"
+                    update="@(.listConfigurationTreeSelectionTarget)" />
 
             <!--Saves the collapse status for tree nodes. Seems its a bug in primefaces that this is needed.-->
             <p:ajax event="collapse" /> 

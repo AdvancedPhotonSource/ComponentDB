@@ -75,9 +75,31 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
     }
 
     @Override
-    public boolean isDisplayFollowInstructionOnRightOnBlockUI() {
-        return super.isDisplayFollowInstructionOnRightOnBlockUI()
-                || displaySelectMachineRelatedByCurrent;
+    public boolean isDisplayListConfigurationTreeSelectable() {
+        // Left tree picks the node to add related machines to.
+        return displaySelectMachineRelatedByCurrent || super.isDisplayListConfigurationTreeSelectable();
+    }
+
+    @Override
+    public void listConfigurationTreeNodeSelected() {
+        super.listConfigurationTreeNodeSelected();
+        if (displaySelectMachineRelatedByCurrent) {
+            updateCurrentUsingSelectedItemInTreeTable();
+            relationshipTargetChanged();
+        }
+    }
+
+    /**
+     * Called when the node that related machines are added to changes.
+     */
+    protected void relationshipTargetChanged() {
+    }
+
+    public ItemDomainMachineDesign getRelationshipTarget() {
+        if (getSelectedItemInListTreeTable() == null) {
+            return null;
+        }
+        return getCurrent();
     }
 
     @Override
@@ -166,8 +188,12 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
     public void prepareSelectMachinedRelatedByNode() {
         prepareAddNewMachineDesignListConfiguration();
         displaySelectMachineRelatedByCurrent = true;
+        machineRelatedByCurrent = null;
+        selectedMachineRelatedByCurrentNode = null;
+        relationshipTargetChanged();
     }
 
+    // Panel stays open after each add so more relationships can be added.
     public void saveSelectedMachineRelatedByCurrent() {
         if (machineRelatedByCurrent == null) {
             SessionUtility.addWarningMessage("No machine element selected", "Please select machine and try again.");
@@ -175,6 +201,15 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
         }
 
         updateCurrentUsingSelectedItemInTreeTable();
+
+        if (getCurrent() == null) {
+            SessionUtility.addWarningMessage("No node selected", "Select a node in the hierarchy on the left and try again.");
+            return;
+        }
+        if (!isSelectedItemInListTreeViewWriteable()) {
+            SessionUtility.addWarningMessage("Not permitted", "You do not have permission to modify " + getCurrent().getName() + ".");
+            return;
+        }
 
         try {
             performApplyRelationship();
@@ -185,10 +220,13 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
             return;
         }
 
+        // Keep the machine selection tree (and its filters) across the refresh.
+        ItemDomainMachineDesignTreeNode selectionTree = standardMachineDesignRootTreeNode;
+
         update();
 
-        resetListConfigurationVariables();
         resetListDataModel();
+        standardMachineDesignRootTreeNode = selectionTree;
         expandToSelectedTreeNodeAndSelect();
     }
 
