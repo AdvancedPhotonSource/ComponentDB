@@ -33,7 +33,9 @@ make dev-config                    # interactive: writes LDAP/email config & per
 
 # Database (production "cdb" vs dev "cdb_dev" — every db/deploy target has a -dev twin)
 make clean-db                      # drop & recreate cdb with seed data from db/sql/clean
-make test-db                       # recreate cdb with fixtures from db/sql/test
+make test-db                       # preserve cdb (rename or backup), install fixtures from db/sql/test,
+                                   # then revert when manual testing is done
+make revert-test-db                # revert a test-db/test session left installed
 make db                            # recreate cdb without populating (schema only)
 make backup                        # dumps cdb to $CDB_INSTALL_DIR/backup/cdb/<YYYYMMDD>/
 make clean-db-dev                  # same, against cdb_dev
@@ -49,9 +51,9 @@ make deploy-web-portal-dev         # deploys to dev domain, uses cdb_dev
 make deploy-cdb-plugin             # interactive picker; see tools/developer_tools/cdb_plugins/plugins/
 
 # Full test suite (interactive — prompts for DB root password)
-make test                          # runs ./sbin/cdb_test.sh: backs up cdb, swaps in test DB,
+make test                          # runs ./sbin/cdb_test.sh: preserves cdb, swaps in test DB,
                                    # runs Maven unit tests + pytest API tests + Selenium GUI tests,
-                                   # then restores the backup
+                                   # then reverts to the preserved db
 ```
 
 ### Test targets in isolation
