@@ -85,6 +85,16 @@ public class ItemElementRelationshipFacade extends CdbEntityFacade<ItemElementRe
         return findByTypeAndElementAndLinkElement("ItemElementRelationship.findByTypeAndFirstElementAndLinkElement", relationshipTypeId, firstItemElementId, linkItemElementId);
     }
 
+    /**
+     * Relationships that only apply under the given parent relationship
+     * (relationship_id_for_parent).
+     */
+    public List<ItemElementRelationship> findByRelationshipForParentId(int relationshipForParentId) {
+        return em.createNamedQuery("ItemElementRelationship.findByRelationshipForParentId", ItemElementRelationship.class)
+                .setParameter("relationshipForParentId", relationshipForParentId)
+                .getResultList();
+    }
+
     private List<ItemElementRelationship> findByTypeAndElementAndLinkElement(String namedQuery, int relationshipTypeId, int itemElementId, Integer linkItemElementId) {
         return em.createNamedQuery(namedQuery, ItemElementRelationship.class)
                 .setParameter("relationshipTypeId", relationshipTypeId)

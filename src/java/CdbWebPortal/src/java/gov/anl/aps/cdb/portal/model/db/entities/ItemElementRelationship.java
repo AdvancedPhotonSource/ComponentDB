@@ -62,6 +62,10 @@ import jakarta.xml.bind.annotation.XmlTransient;
                     + "WHERE i.relationshipType.id = :relationshipTypeId "
                     + "AND i.firstItemElement.id = :itemElementId "
                     + "AND ((:linkItemElementId IS NULL AND l IS NULL) OR l.id = :linkItemElementId)"),
+    // Links that only apply under a specific parent link (Control "links only to parent").
+    @NamedQuery(name = "ItemElementRelationship.findByRelationshipForParentId",
+            query = "SELECT i FROM ItemElementRelationship i "
+                    + "WHERE i.relationshipForParent.id = :relationshipForParentId"),
     @NamedQuery(name = "ItemElementRelationship.findRelationshipsByTypeAndItemDomain",
             query = "SELECT i FROM ItemElementRelationship i "
                     + "JOIN i.firstItemElement ie "

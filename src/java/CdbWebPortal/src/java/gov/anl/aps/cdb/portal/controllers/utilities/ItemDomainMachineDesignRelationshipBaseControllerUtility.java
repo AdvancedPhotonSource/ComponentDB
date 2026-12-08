@@ -19,7 +19,11 @@ import gov.anl.aps.cdb.portal.model.db.entities.RelationshipType;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.Objects;
 
 /**
@@ -298,7 +302,104 @@ public abstract class ItemDomainMachineDesignRelationshipBaseControllerUtility e
         }
     }
 
-    private ItemElementRelationshipFacade getItemElementRelationshipFacade() {
+    /**
+     * Relationships to remove when the child -> parent link is removed from a
+     * hierarchy: the link itself, links that only apply under a removed link
+     * (relationship_id_for_parent) and, for every node left without a parent in
+     * the hierarchy, its child links (recursively). Read from the db; ordered so
+     * a link comes after every link it depends on.
+     *
+     * @param childParentRelationshipId id of the link the child was loaded by in
+     * the tree (preferred match), may be null.
+     */
+    public List<ItemElementRelationship> getTreeRelationshipsToRemove(ItemDomainMachineDesign child, ItemDomainMachineDesign parent, Integer childParentRelationshipId, ItemElement treeLinkElement) {
+        Map<Integer, ItemElementRelationship> toRemove = new LinkedHashMap<>();
+        ItemElement childSelfElement = child.getSelfElement();
+        ItemElement parentSelfElement = parent.getSelfElement();
+        if (childSelfElement == null || parentSelfElement == null) {
+            return new ArrayList<>();
+        }
+        int relationshipTypeId = getRelationshipTypeName().getDbId();
+        Integer linkElementId = treeLinkElement != null ? treeLinkElement.getId() : null;
+        ItemElementRelationshipFacade facade = getItemElementRelationshipFacade();
+
+        ItemElementRelationship selected = null;
+        for (ItemElementRelationship ier : facade.findByTypeAndFirstElementAndLinkElement(relationshipTypeId, childSelfElement.getId(), linkElementId)) {
+            if (childParentRelationshipId != null && childParentRelationshipId.equals(ier.getId())) {
+                selected = ier;
+                break;
+            }
+            if (selected == null && Objects.equals(ier.getSecondItemElement().getId(), parentSelfElement.getId())) {
+                selected = ier;
+            }
+        }
+        if (selected == null) {
+            return new ArrayList<>();
+        }
+
+        markForRemoval(selected, relationshipTypeId, linkElementId, toRemove);
+        return new ArrayList<>(toRemove.values());
+    }
+
+    // Terminates as each link is marked once; the child is re-evaluated whenever one of its parent links is marked.
+    private void markForRemoval(ItemElementRelationship ier, int relationshipTypeId, Integer linkElementId, Map<Integer, ItemElementRelationship> toRemove) {
+        if (toRemove.containsKey(ier.getId())) {
+            return;
+        }
+        toRemove.put(ier.getId(), ier);
+
+        // Links that only apply under this link cannot outlive it.
+        for (ItemElementRelationship dependent : getItemElementRelationshipFacade().findByRelationshipForParentId(ier.getId())) {
+            markForRemoval(dependent, relationshipTypeId, linkElementId, toRemove);
+        }
+
+        collectOrphanedTreeRelationships(ier.getFirstItemElement().getId(), relationshipTypeId, linkElementId, toRemove);
+    }
+
+    private void collectOrphanedTreeRelationships(Integer elementId, int relationshipTypeId, Integer linkElementId, Map<Integer, ItemElementRelationship> toRemove) {
+        ItemElementRelationshipFacade facade = getItemElementRelationshipFacade();
+        for (ItemElementRelationship parentLink : facade.findByTypeAndFirstElementAndLinkElement(relationshipTypeId, elementId, linkElementId)) {
+            if (!toRemove.containsKey(parentLink.getId())) {
+                // Still shown under another parent in this hierarchy; keep its subtree.
+                return;
+            }
+        }
+        for (ItemElementRelationship childLink : facade.findByTypeAndSecondElementAndLinkElement(relationshipTypeId, elementId, linkElementId)) {
+            markForRemoval(childLink, relationshipTypeId, linkElementId, toRemove);
+        }
+    }
+
+    /**
+     * Removes the relationships in one transaction and drops them from the given
+     * items' in-memory lists so a later merge does not restore them.
+     */
+    public void removeTreeRelationships(List<ItemElementRelationship> relationships, ItemDomainMachineDesign... inMemoryItems) {
+        // Dependent links (relationship_id_for_parent) are marked after their parent link; remove them first.
+        List<ItemElementRelationship> removalOrder = new ArrayList<>(relationships);
+        Collections.reverse(removalOrder);
+        getItemElementRelationshipFacade().remove(removalOrder, null);
+
+        Set<Integer> removedIds = new HashSet<>();
+        for (ItemElementRelationship ier : relationships) {
+            removedIds.add(ier.getId());
+        }
+        for (ItemDomainMachineDesign item : inMemoryItems) {
+            if (item == null || item.getSelfElement() == null) {
+                continue;
+            }
+            List<ItemElementRelationship> linksAsChild = item.getItemElementRelationshipList();
+            List<ItemElementRelationship> linksAsParent = item.getItemElementRelationshipList1();
+            if (linksAsChild != null) {
+                linksAsChild.removeIf(ier -> ier.getId() != null && removedIds.contains(ier.getId()));
+            }
+            if (linksAsParent != null) {
+                linksAsParent.removeIf(ier -> ier.getId() != null && removedIds.contains(ier.getId()));
+            }
+        }
+    }
+
+    // Overridable for tests.
+    protected ItemElementRelationshipFacade getItemElementRelationshipFacade() {
         if (itemElementRelationshipFacade == null) {
             itemElementRelationshipFacade = ItemElementRelationshipFacade.getInstance();
         }

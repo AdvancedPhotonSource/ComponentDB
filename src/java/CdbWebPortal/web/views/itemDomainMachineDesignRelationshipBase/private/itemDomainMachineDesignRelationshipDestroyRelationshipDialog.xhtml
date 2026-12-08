@@ -20,19 +20,27 @@ See LICENSE file.
               widgetVar="removeRelationshipDialogWidget"
               boxStyleClass="viewTransparentBackgroundDialog viewTransparentBackgroundDialog-alert">
 
-        Proceed with removal of the following #{relationshipName} relationship branch?
+        <ui:param name="removeRelationshipList"
+                  value="#{entityController.removeRelationshipList}" /> 
 
-        <p:tree value="#{entityController.removeMachineDesignRootTreeNode}"
-                var="treeNode">                
-            <p:treeNode>
-                <ui:param name="item"
-                          value="#{treeNode.containedItem}" />
-                <h:outputText value="#{item}"/>
-            </p:treeNode>
-        </p:tree>
+        <!--Exact links; nodes still under another parent keep their children.-->
+        <ui:fragment rendered="#{not empty removeRelationshipList}">
+            Proceed with removal of the following #{relationshipName} relationships (child &#8594; parent)?
+
+            <ul>
+                <ui:repeat value="#{removeRelationshipList}" var="ier">
+                    <li><h:outputText value="#{ier.firstItem} &#8594; #{ier.secondItem}"/></li>
+                </ui:repeat>
+            </ul>
+        </ui:fragment>
+
+        <ui:fragment rendered="#{empty removeRelationshipList}">
+            The selected relationship was not found. Reset the hierarchy and try again.
+        </ui:fragment>
 
         <f:facet name="footer">
             <p:commandButton value="Yes"
+                             disabled="#{empty removeRelationshipList}"
                              update="@form"
                              action="#{entityController.removeMachinedRelatedRelationship()}"
                              onclick="PF('loadingDialog').show()"
