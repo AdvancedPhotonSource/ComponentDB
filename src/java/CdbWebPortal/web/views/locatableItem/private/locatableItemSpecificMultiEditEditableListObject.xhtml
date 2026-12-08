@@ -8,7 +8,8 @@ See LICENSE file.
 <ui:composition xmlns="http://www.w3.org/1999/xhtml"
                 xmlns:ui="jakarta.faces.facelets"
                 xmlns:p="http://primefaces.org/ui"
-                xmlns:f="jakarta.faces.core">
+                xmlns:f="jakarta.faces.core"
+                xmlns:h="jakarta.faces.html">
 
     <p:column rendered="#{entityController.updateLocation}"
               id="multiEditEditLocationColumn">
@@ -40,11 +41,12 @@ See LICENSE file.
 
         <p:outputPanel rendered="#{rowItemViewUUID == activeLocationEditViewUUID}" >
             <p:panelGrid layout="tabular" columns="3">            
-                <!-- Only one row is in location edit at a time, so a fixed viewName keeps the widgetVar unique. -->
-                <ui:include src="locatableItemLocationAutoComplete.xhtml">
-                    <ui:param name="itemObject" value="#{itemListObject}" />
-                    <ui:param name="viewName" value="MultiEditInplaceEdit" />
-                </ui:include>
+                <h:panelGroup>
+                    <ui:include src="locatableItemLocationAutoComplete.xhtml">
+                        <ui:param name="itemObject" value="#{itemListObject}" />
+                        <ui:param name="viewName" value="MultiEditInplaceEdit" />
+                    </ui:include>
+                </h:panelGroup>
 
                 <p:commandLink id="LocationMultiEdieDeactivateEditLocaton"
                                styleClass="fa-link-icon fa-icon fa fa-close"

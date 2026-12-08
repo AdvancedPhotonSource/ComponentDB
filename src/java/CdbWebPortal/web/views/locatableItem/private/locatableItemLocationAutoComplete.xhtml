@@ -8,11 +8,6 @@ See LICENSE file.
                 xmlns:ui="jakarta.faces.facelets"
                 xmlns:p="http://primefaces.org/ui">
 
-    <!--
-        Drill-down location picker; suggestions are fetched one level at a time.
-        Params: itemObject (LocatableItem), viewName, locationAutoCompleteUpdateTarget (optional).
-    -->
-
     <ui:param name="locationAutoCompleteUpdateTarget"
               value="#{locationAutoCompleteUpdateTarget != null ? locationAutoCompleteUpdateTarget : '@this'}" />
     <ui:param name="locationAutoCompleteWidget"
