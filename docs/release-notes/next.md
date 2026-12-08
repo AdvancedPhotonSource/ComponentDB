@@ -15,3 +15,6 @@
   * Only the selected link is removed; the node's child links are removed only when it has no other parent in the hierarchy.
   * Links that only apply under the removed link ("New relationship only links to parent") are removed with it.
   * The confirmation dialog lists the exact relationships that will be removed.
+* View/Edit details and the info button in relationship hierarchies (Control, Power, Relationships) now open the standard machine design view page.
+  * Hierarchy nodes can be edited from the view page; linked machine elements open their regular machine design view.
+  * The Control view lists the controlled machine elements; List returns to the node in the hierarchy.
