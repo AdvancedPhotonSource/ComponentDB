@@ -19,7 +19,6 @@ import gov.anl.aps.cdb.portal.model.db.entities.Item;
 import gov.anl.aps.cdb.portal.model.db.entities.ItemDomainMachineDesign;
 import gov.anl.aps.cdb.portal.model.db.entities.ItemElement;
 import gov.anl.aps.cdb.portal.model.db.entities.ItemElementRelationship;
-import gov.anl.aps.cdb.portal.model.db.entities.UserInfo;
 import gov.anl.aps.cdb.portal.utilities.SessionUtility;
 import java.util.ArrayList;
 import java.util.List;
@@ -259,10 +258,15 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
         }
         ItemDomainMachineDesign parentMachine = (ItemDomainMachineDesign) parentItem;
 
+        ItemElement treeLinkElement = getSelectedTreeLinkElement();
+        if (isScopedByTree() && treeLinkElement == null) {
+            SessionUtility.addWarningMessage("Invalid selection", "Could not determine the relationship hierarchy of the selected node.");
+            return;
+        }
+
         ItemDomainMachineDesignRelationshipBaseControllerUtility controllerUtility = getControllerUtility();
         try {
-            controllerUtility.moveTreeChildRelationship(parentMachine, (ItemDomainMachineDesign) childItem, getSelectedTreeLinkElement(), moveUp);
-            controllerUtility.update(parentMachine, (UserInfo) SessionUtility.getUser());
+            controllerUtility.moveTreeChildRelationship(parentMachine, (ItemDomainMachineDesign) childItem, treeLinkElement, moveUp);
         } catch (CdbException | RuntimeException ex) {
             LOGGER.error(ex);
             SessionUtility.addErrorMessage("Error", ex.getMessage());
