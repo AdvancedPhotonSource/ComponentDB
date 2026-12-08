@@ -1469,6 +1469,33 @@ body .ui-panel .ui-panel-titlebar  {
     padding: 0;
 }
 
+/* Keep the dropdown button on the same line as the input. */
+.locationPathAutoComplete {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    white-space: nowrap;
+}
+
+.locationPathAutoComplete input {
+    width: 320px;
+    flex: 0 0 auto;
+}
+
+.locationPathAutoComplete .ui-autocomplete-dropdown {
+    flex: 0 0 auto;
+    width: 2.2em;
+}
+
+.locationPathAutoCompletePanel {
+    min-width: 320px;
+    max-width: 600px;
+}
+
+.locationPathAutoCompletePanel .ui-autocomplete-item {
+    white-space: nowrap;
+}
+
 .activeLocationMenuItem,
 body .ui-tree .ui-tree-container .ui-treenode .ui-treenode-content .ui-treenode-label.ui-state-highlight {
     background: #c2d1f0; 

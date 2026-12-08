@@ -18,9 +18,7 @@ See LICENSE file.
         <p:panelGrid layout="tabular" columns="2" styleClass="noCellPaddingPanelGrid">      
             <p:column>
                 <p:outputPanel styleClass="locationTieredMenuPickerContainer" rendered="#{displayLocationSelectionTieredMenu}">
-                    <p:tieredMenu model="#{locatableItemController.getItemLocataionDefaultMenuModel(itemObject)}"
-                                  id="locationSelectTieredMenu#{viewName}"
-                                  toggleEvent="hover"/>
+                    <ui:include src="locatableItemLocationAutoComplete.xhtml" />
                 </p:outputPanel>
                 <p:outputPanel styleClass="locationTreeEditPageContainer" rendered="#{!displayLocationSelectionTieredMenu}" >
                     <ui:include src="locatableItemLocationRelationshipTree.xhtml" />
