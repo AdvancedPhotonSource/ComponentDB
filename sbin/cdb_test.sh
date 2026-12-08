@@ -5,7 +5,7 @@
 
 #
 # Script to run tests for the CDB Portal and API
-# Backups the current database, deploys a test database, runs tests and restores the backup database. 
+# Preserves the current database (rename or backup), deploys a test database, runs tests and restores it.
 # To be used only within a development enviornment with CDB running in payara. 
 #
 # Usage:
@@ -13,29 +13,17 @@
 # $0
 #
 
-echo -n Database root password: 
-read -s db_password
-
 CURRENT_DIR=`pwd`
 MY_DIR=`dirname $0` && cd $MY_DIR && MY_DIR=`pwd`
 cd $MY_DIR/..
 CDB_DIST_DIR=`pwd`
 cd $CURRENT_DIR
 
-printf "\nBack up the current database and restore it after testing? [Y/n] "
-read -r backup_response
+. $MY_DIR/lib/cdb_test_db_lib.sh
 
-backup_database=1
-case "$backup_response" in
-    [Nn]*) backup_database=0 ;;
-    *)
-        $MY_DIR/cdb_backup_db.sh
-        timestamp=`date +%Y%m%d`
-        CDB_BACKUP_DIR=$CDB_INSTALL_DIR/backup/cdb/$timestamp
-        ;;
-esac
-
-yes $db_password | $MY_DIR/cdb_create_db.sh cdb $CDB_DIST_DIR/db/sql/test || exit 1
+cdb_read_db_password
+cdb_preserve_db || exit 1
+cdb_deploy_test_db || exit 1
 
 printf "\nRestart Payara so it uses the newly deployed test database, then press enter to continue..."
 read -r
@@ -69,15 +57,7 @@ pytest tests/ -n auto --dist loadfile --reruns 1 --reruns-delay 1 -rR -m "not mq
 printf "$PRINTF_HEADER" "Selenium MQTT"
 pytest tests/ -m mqtt -p no:xdist -rsR
 
-if [[ $backup_database == 1 ]]; then
-    printf "\n\nRestore the original database from the backup? [Y/n] "
-    read -r restore_response
-    case "$restore_response" in
-        [Nn]*) printf "The test database remains installed as cdb.\n" ;;
-        *) yes $db_password | $MY_DIR/cdb_create_db.sh cdb $CDB_BACKUP_DIR ;;
-    esac
-else
-    printf "\n\nBackup was skipped; the test database remains installed as cdb.\n"
-fi
+printf "\n\n"
+cdb_prompt_revert_db "Revert to the original database?"
 
 cd $CURRENT_DIR

@@ -10,7 +10,7 @@ SUBDIRS = src
 
 .PHONY: support support-mysql dev-config prepare-release release-python-client
 .PHONY: mqtt-configuration configure-mqtt mqtt-configuration-dev configure-mqtt-dev
-.PHONY: db backup db-dev deploy-web-portal undeploy-web-portal deploy-web-service undeploy-web-service
+.PHONY: db backup db-dev test-db revert-test-db deploy-web-portal undeploy-web-portal deploy-web-service undeploy-web-service
 .PHONY: db-dev backup-dev deploy-web-portal-dev undeploy-web-portal-dev deploy-web-service-dev undeploy-web-service-dev
 
 default:
@@ -51,7 +51,10 @@ clean-db:
 	$(TOP)/sbin/cdb_create_db.sh cdb $(TOP)/db/sql/clean
 
 test-db:
-	$(TOP)/sbin/cdb_create_db.sh cdb $(TOP)/db/sql/test
+	$(TOP)/sbin/cdb_test_db.sh
+
+revert-test-db:
+	$(TOP)/sbin/cdb_revert_test_db.sh
 
 test:
 	$(TOP)/sbin/cdb_test.sh
