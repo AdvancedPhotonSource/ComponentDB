@@ -134,6 +134,34 @@ class Inventory(ItemBase):
         location_text = self._wait_for_visible_xpath('//*[contains(@id, "locationViewOutputEditable")]').text
         test.assertIn(drill_path[-1], location_text, msg='Saved location not shown on view page')
 
+    LOCATION_EDIT_XPATH = "//a[contains(@id, 'locationViewOutputEditShowButton')]"
+    LOCATION_VIEW_XPATH = "//*[contains(@id, 'locationViewOutputEditable')]"
+    # The location details inplace holds the check button that saves both location and details.
+    LOCATION_INLINE_SAVE_XPATH = ("//*[contains(concat(' ', @class, ' '), ' ui-inplace-content ')]"
+                                  "//button[.//span[contains(@class, 'fa-check')]]")
+
+    def _get_view_location_text(self):
+        return self.driver.find_element(By.XPATH, self.LOCATION_VIEW_XPATH).text
+
+    def test_view_inline_location(self, test, inventory_id, drill_path):
+        """Edit the location in place on the view page via the drill-down autocomplete and save it."""
+        self._open_inventory_by_id(inventory_id)
+        self._wait_for_clickable_xpath(self.LOCATION_EDIT_XPATH).click()
+        self._wait_for_invisible_loading_dialog(timeout=self.UI_ACTION_TIMEOUT)
+
+        self._select_location_by_drill_down(drill_path)
+
+        self._wait_for_clickable_xpath(self.LOCATION_INLINE_SAVE_XPATH).click()
+        WebDriverWait(self.driver, self.UI_ACTION_TIMEOUT,
+                      ignored_exceptions=(StaleElementReferenceException,)).until(
+            lambda driver: drill_path[-1] in self._get_view_location_text())
+        self._wait_for_invisible_loading_dialog(timeout=self.UI_ACTION_TIMEOUT)
+
+        # Reload to confirm the location was persisted, not just shown.
+        self._open_inventory_by_id(inventory_id)
+        test.assertIn(drill_path[-1], self._wait_for_visible_xpath(self.LOCATION_VIEW_XPATH).text,
+                      msg='Inline location edit was not saved')
+
     def test_inventory_detail_page(self, test):
         self._click_on_xpath(self.DATA_TABLE_XPATH_FORMULA % (self.LIST_FORM_NAME, self.ENTITY_TYPE_NAME, self.COLUMN_IDX))
         self._wait_for_url_contains('%s/view' % self.VIEW_BASE_NAME)

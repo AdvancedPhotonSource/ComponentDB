@@ -277,7 +277,8 @@ class MachineDesign(CdbSeleniumModuleBase):
 		addItemButton = self._wait_until_enabled_by_xpath(addButtonXpath)
 		self._click_using_javascript(addItemButton)
 
-	def add_child_to_machine_design(self, parentListItemXpath, name, description, alternateName=None):
+	def add_child_to_machine_design(self, parentListItemXpath, name, description, alternateName=None, parentLocationPath=None):
+		"""With ``parentLocationPath``, assert the child's location starts at the parent's and keep it via "Use"."""
 		if '_' in parentListItemXpath:
 			menuId='machineDesignDualViewMachineDesignMemberContextMenu'
 		else:
@@ -313,6 +314,10 @@ class MachineDesign(CdbSeleniumModuleBase):
 
 		descriptionField = self._find_by_id('itemMachineDesignListForm:descriptionITAplaceholder')
 		descriptionField.send_keys(description)
+
+		if parentLocationPath is not None:
+			self._use_prefilled_parent_location(parentLocationPath)
+			addButton = self._wait_until_enabled_by_xpath(addBtnXpath)
 
 		addButton.click()
 
@@ -447,6 +452,30 @@ class MachineDesign(CdbSeleniumModuleBase):
 		filter_box.send_keys(name + "\n")
 		self._wait_for_invisible_loading_dialog(timeout=self.UI_ACTION_TIMEOUT)
 		self._wait_for_xpath(self.ROW_BY_NAME_XPATH_FORMULA % (expected_name or name))
+
+	def _use_prefilled_parent_location(self, parent_location_path):
+		parent_path = self.LOCATION_PATH_SEPARATOR.join(parent_location_path)
+		# A new element without a location starts drilling at its parent machine's location.
+		self._wait_for_location_autocomplete_value(parent_path + self.LOCATION_PATH_SEPARATOR.rstrip())
+		self._wait_for_clickable_xpath(self.LOCATION_AUTOCOMPLETE_DROPDOWN_XPATH).click()
+		self._click_location_suggestion('\u2713 Use %s' % parent_location_path[-1])
+		self._wait_for_location_autocomplete_value(parent_path)
+
+	def test_child_location_starts_at_parent(self, test, name, child_name, project, location_path):
+		"""Placeholder child of a located machine starts its location picker at the parent's location."""
+		self._fill_machine_design_create_form(name, 'Parent location test', project)
+		self._select_location_by_drill_down(location_path)
+		self._save_machine_design_create_form()
+		location_text = self._wait_for_visible_xpath(self.VIEW_LOCATION_XPATH).text
+		test.assertIn(location_path[-1], location_text, msg='Parent location not saved')
+
+		self._click_on_id('%s:itemMachineDesignViewDoneButton' % self.VIEW_FORM_NAME)
+		self._wait_for_url_contains('itemDomainMachineDesign/list')
+
+		self.filter_machine_by_name(name)
+		parent_xpath = self._find_x_path_for_machine_design_item([name])
+		self.add_child_to_machine_design(parent_xpath, child_name, 'Child location test',
+										 parentLocationPath=location_path)
 
 	def add_machine_design_with_child(self, name, child_name, description, project='APS-OPS'):
 		"""Create a top-level machine with one placeholder child from the list page."""

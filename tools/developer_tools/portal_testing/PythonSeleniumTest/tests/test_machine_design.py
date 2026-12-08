@@ -38,6 +38,15 @@ class MachineDesignTest(CdbPortalTestCase):
                                                       search_text=self.LOCATION_SEARCH_TEXT,
                                                       search_path=self.LOCATION_SEARCH_PATH)
 
+    def test_machine_design_child_location_starts_at_parent(self):
+        stamp = int(time.time())
+        self.machine_design.navigate_to_machine_design()
+        self.machine_design.test_child_location_starts_at_parent(self,
+                                                                name='Parent Location Test %d' % stamp,
+                                                                child_name='Child Location Test %d' % stamp,
+                                                                project=self.MACHINE_DESIGN_PROJECT,
+                                                                location_path=self.LOCATION_DRILL_PATH)
+
     def test_machine_design_export(self):
         self.machine_design.navigate_to_machine_design()
         self.machine_design.filter_machine()
