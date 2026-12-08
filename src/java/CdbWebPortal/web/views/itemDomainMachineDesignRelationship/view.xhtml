@@ -7,11 +7,9 @@ See LICENSE file.
 <ui:composition xmlns="http://www.w3.org/1999/xhtml"
                 xmlns:f="jakarta.faces.core"
                 xmlns:ui="jakarta.faces.facelets"
-                template="list.xhtml">
+                template="../itemDomainMachineDesignRelationshipBase/private/templates/itemDomainMachineDesignRelationshipViewTemplate.xhtml">
 
     <ui:param name="entityController" value="#{itemDomainMachineDesignRelationshipController}" />
-    <ui:param name="itemObject" value="#{entityController.current}" />    
-    <ui:param name="isEntityWriteable" value="#{loginController.isEntityWriteable(itemObject.entityInfo)}" />
 
     <f:metadata>
         <f:viewAction action="#{settingController.updateGlobalSettings()}" />
@@ -21,23 +19,5 @@ See LICENSE file.
         <f:viewAction action="#{itemElementController.processPreRender()}"/>
         <f:viewAction action="#{itemMemberViewController.processPreRender()}" />
     </f:metadata>
-    
-    <ui:define name="pageTitle">
-        : View #{entityController.displayEntityTypeName} #{entityController.currentItemDisplayTitle}
-    </ui:define>
-    
-    <ui:define name="pageHeaderTitle">
-        #{entityController.detailsPageHeader}
-    </ui:define>
-
-    <ui:define name="additionalSupport" >
-        <ui:include src="../itemDomainMachineDesignBase/private/itemDomainMachineDesignViewSupport.xhtml"/> 
-    </ui:define>
-    
-    <ui:define name="machineDesignViewDetailsPanel" >
-        <ui:include src="../itemDomainMachineDesignRelationshipBase/private/itemDomainMachineDesignRelationshipBaseDetailsPanel.xhtml" > 
-            <ui:param name="relationshipName" value="Related" /> 
-        </ui:include>
-    </ui:define>
 
 </ui:composition>

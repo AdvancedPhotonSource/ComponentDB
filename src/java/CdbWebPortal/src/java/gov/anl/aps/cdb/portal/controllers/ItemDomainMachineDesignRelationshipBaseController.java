@@ -280,27 +280,12 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
         return null;
     }
 
+    // Hierarchies have no split listView; open the full view page of the item's own domain (linked machines use the standard view).
     @Override
-    protected final ItemDomainMachineDesign performItemRedirection(ItemDomainMachineDesign item, String paramString, boolean forceRedirection) {
-        boolean matchEntityType = isMachineDesignAndEntityType(item, getRelationshipMachineEntityType());
-        if (matchEntityType) {
-            setCurrent(item);
-            prepareView(item);
-            resetListDataModel();
-            return item;
-        }
-
-        // Do default action. 
-        return super.performItemRedirection(item, paramString, forceRedirection); //To change body of generated methods, choose Tools | Templates.
-    }
-
-    @Override
-    protected final void prepareEntityView(ItemDomainMachineDesign entity) {
-        processPreRenderList();
-        boolean matchEntityType = isMachineDesignAndEntityType(entity, getRelationshipMachineEntityType());
-        if (matchEntityType) {
-            loadViewModeUrlParameter();
-        }
+    public String listViewForCurrentEntity() {
+        ItemDomainMachineDesign current = getCurrent();
+        String viewPath = current.getItemDomainController().getViewPath();
+        return viewPath + "?id=" + current.getId() + "&faces-redirect=true";
     }
 
     @Override
