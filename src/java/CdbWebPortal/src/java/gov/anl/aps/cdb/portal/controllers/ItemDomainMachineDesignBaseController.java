@@ -246,6 +246,10 @@ public abstract class ItemDomainMachineDesignBaseController<MachineTreeNode exte
         return isMachineDesignAndEntityType(item, EntityTypeName.power);
     }
 
+    public boolean isItemMachineDesignAndRelationship(Item item) {
+        return isMachineDesignAndEntityType(item, EntityTypeName.relationship);
+    }
+
     public boolean isItemMachineDesignAndControl(Item item) {
         return isMachineDesignAndEntityType(item, EntityTypeName.control);
     }
@@ -282,6 +286,9 @@ public abstract class ItemDomainMachineDesignBaseController<MachineTreeNode exte
             return PortalStyles.machineDesignControlIcon.getValue();
         } else if (isItemMachineDesignAndPower(item)) {
             return PortalStyles.machineDesignPowerIcon.getValue();
+        } else if (isItemMachineDesignAndRelationship(item)) {
+            // Nodes created in a relationship hierarchy, not linked machine design elements.
+            return PortalStyles.machineDesignRelationshipIcon.getValue();
         } else if (isItemMachineDesignAndIOC(item)) {
             return PortalStyles.machineDesignIOCIcon.getValue();
         } else {

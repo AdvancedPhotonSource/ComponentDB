@@ -13,6 +13,8 @@ public enum PortalStyles {
     machineDesingTemplateIcon("ui-icon-machine-design-template"),
     machineDesignControlIcon("fa fa-code"),
     machineDesignPowerIcon("fa fa-bolt"),
+    // Matches the Design > Relationships menu icon.
+    machineDesignRelationshipIcon("fa fa-sitemap"),
     machineDesignIOCIcon("ui-icon-control"),
     machineDesignIcon("ui-icon-machine-design"),
     catalogIcon("ui-icon-catalog"),
