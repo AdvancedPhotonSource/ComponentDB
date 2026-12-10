@@ -51,6 +51,21 @@ import jakarta.xml.bind.annotation.XmlTransient;
             query = "SELECT i FROM ItemElementRelationship i "
                     + "WHERE (i.firstItemElement.id = :itemElementId) "
                     + "AND i.relationshipType.name = :relationshipTypeName"),
+    // Null linkItemElementId matches untagged relationships (not part of a generic relationship tree).
+    @NamedQuery(name = "ItemElementRelationship.findByTypeAndSecondElementAndLinkElement",
+            query = "SELECT i FROM ItemElementRelationship i LEFT JOIN i.linkItemElement l "
+                    + "WHERE i.relationshipType.id = :relationshipTypeId "
+                    + "AND i.secondItemElement.id = :itemElementId "
+                    + "AND ((:linkItemElementId IS NULL AND l IS NULL) OR l.id = :linkItemElementId)"),
+    @NamedQuery(name = "ItemElementRelationship.findByTypeAndFirstElementAndLinkElement",
+            query = "SELECT i FROM ItemElementRelationship i LEFT JOIN i.linkItemElement l "
+                    + "WHERE i.relationshipType.id = :relationshipTypeId "
+                    + "AND i.firstItemElement.id = :itemElementId "
+                    + "AND ((:linkItemElementId IS NULL AND l IS NULL) OR l.id = :linkItemElementId)"),
+    // Links that only apply under a specific parent link (Control "links only to parent").
+    @NamedQuery(name = "ItemElementRelationship.findByRelationshipForParentId",
+            query = "SELECT i FROM ItemElementRelationship i "
+                    + "WHERE i.relationshipForParent.id = :relationshipForParentId"),
     @NamedQuery(name = "ItemElementRelationship.findRelationshipsByTypeAndItemDomain",
             query = "SELECT i FROM ItemElementRelationship i "
                     + "JOIN i.firstItemElement ie "

@@ -69,6 +69,47 @@ public class ItemElementRelationshipFacade extends CdbEntityFacade<ItemElementRe
         return null;
     }
     
+    /**
+     * Relationships of a type whose second (parent) element is given, limited to
+     * one generic relationship tree (null link element = untagged relationships).
+     */
+    public List<ItemElementRelationship> findByTypeAndSecondElementAndLinkElement(int relationshipTypeId, int secondItemElementId, Integer linkItemElementId) {
+        return findByTypeAndElementAndLinkElement("ItemElementRelationship.findByTypeAndSecondElementAndLinkElement", relationshipTypeId, secondItemElementId, linkItemElementId);
+    }
+
+    /**
+     * Relationships of a type whose first (child) element is given, limited to
+     * one generic relationship tree (null link element = untagged relationships).
+     */
+    public List<ItemElementRelationship> findByTypeAndFirstElementAndLinkElement(int relationshipTypeId, int firstItemElementId, Integer linkItemElementId) {
+        return findByTypeAndElementAndLinkElement("ItemElementRelationship.findByTypeAndFirstElementAndLinkElement", relationshipTypeId, firstItemElementId, linkItemElementId);
+    }
+
+    /**
+     * Relationships that only apply under the given parent relationship
+     * (relationship_id_for_parent).
+     */
+    public List<ItemElementRelationship> findByRelationshipForParentId(int relationshipForParentId) {
+        return em.createNamedQuery("ItemElementRelationship.findByRelationshipForParentId", ItemElementRelationship.class)
+                .setParameter("relationshipForParentId", relationshipForParentId)
+                .getResultList();
+    }
+
+    private List<ItemElementRelationship> findByTypeAndElementAndLinkElement(String namedQuery, int relationshipTypeId, int itemElementId, Integer linkItemElementId) {
+        return em.createNamedQuery(namedQuery, ItemElementRelationship.class)
+                .setParameter("relationshipTypeId", relationshipTypeId)
+                .setParameter("itemElementId", itemElementId)
+                .setParameter("linkItemElementId", linkItemElementId)
+                .getResultList();
+    }
+
+    // Single transaction so a partial update is not left behind.
+    public void editList(List<ItemElementRelationship> relationships) {
+        for (ItemElementRelationship relationship : relationships) {
+            em.merge(relationship);
+        }
+    }
+
     public static ItemElementRelationshipFacade getInstance() {
         return (ItemElementRelationshipFacade) SessionUtility.findFacade(ItemElementRelationshipFacade.class.getSimpleName()); 
     }

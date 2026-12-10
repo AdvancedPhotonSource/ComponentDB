@@ -25,6 +25,7 @@ import java.util.List;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.primefaces.event.NodeSelectEvent;
+import org.primefaces.model.TreeNode;
 
 public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineRelationshipControllerUtility extends ItemDomainMachineDesignRelationshipBaseControllerUtility> extends ItemDomainMachineDesignBaseController<ItemDomainMachineDesignRelationshipTreeNode, MachineRelationshipControllerUtility, ItemGenericLazyDataModel, ItemDomainMachineDesignSettings> {
 
@@ -36,7 +37,8 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
 
     private ItemDomainMachineDesignTreeNode standardMachineDesignRootTreeNode;
 
-    private ItemDomainMachineDesignRelationshipTreeNode removeMachineDesignRootTreeNode;
+    private List<ItemElementRelationship> removeRelationshipList;
+    private ItemDomainMachineDesign removeRelationshipParentMachine;
 
     protected abstract EntityTypeName getRelationshipMachineEntityType();
     
@@ -49,11 +51,18 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
         ItemDomainMachineDesign current = getCurrent();
         List<ItemDomainMachineDesign> machineElementsRelatedToCurrent = null;
         if (current != null) {
+            ItemElementRelationshipTypeNames relationshipTypeName = getRelationshipTypeName();
+            int relationshipId = relationshipTypeName.getDbId();
+            if (isScopedByTree()) {
+                // Not cached on the entity; the item may appear in several trees.
+                ItemElement treeLinkElement = getSelectedTreeLinkElement();
+                Integer linkElementId = treeLinkElement != null ? treeLinkElement.getId() : null;
+                return itemDomainMachineDesignFacade.fetchRelationshipChildrenItems(current.getId(), relationshipId, null, linkElementId);
+            }
+
             machineElementsRelatedToCurrent = current.getMachineElementsRelatedToThis();
 
             if (machineElementsRelatedToCurrent == null) {
-                ItemElementRelationshipTypeNames relationshipTypeName = getRelationshipTypeName();
-                int relationshipId = relationshipTypeName.getDbId();
                 machineElementsRelatedToCurrent = itemDomainMachineDesignFacade.fetchRelationshipChildrenItems(current.getId(), relationshipId);
 
                 current.setMachineElementsRelatedToThis(machineElementsRelatedToCurrent);
@@ -64,9 +73,31 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
     }
 
     @Override
-    public boolean isDisplayFollowInstructionOnRightOnBlockUI() {
-        return super.isDisplayFollowInstructionOnRightOnBlockUI()
-                || displaySelectMachineRelatedByCurrent;
+    public boolean isDisplayListConfigurationTreeSelectable() {
+        // Left tree picks the node to add related machines to.
+        return displaySelectMachineRelatedByCurrent || super.isDisplayListConfigurationTreeSelectable();
+    }
+
+    @Override
+    public void listConfigurationTreeNodeSelected() {
+        super.listConfigurationTreeNodeSelected();
+        if (displaySelectMachineRelatedByCurrent) {
+            updateCurrentUsingSelectedItemInTreeTable();
+            relationshipTargetChanged();
+        }
+    }
+
+    /**
+     * Called when the node that related machines are added to changes.
+     */
+    protected void relationshipTargetChanged() {
+    }
+
+    public ItemDomainMachineDesign getRelationshipTarget() {
+        if (getSelectedItemInListTreeTable() == null) {
+            return null;
+        }
+        return getCurrent();
     }
 
     @Override
@@ -85,75 +116,54 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
         updateCurrentUsingSelectedItemInTreeTable();
         ItemDomainMachineDesign current = getCurrent();
 
-        removeMachineDesignRootTreeNode = new ItemDomainMachineDesignRelationshipTreeNode(current, getDefaultDomain(), getEntityDbFacade(), getRelationshipTypeName(), getRelationshipMachineEntityType(), false, true);
+        // Resolved from the db; the dialog lists exactly what will be removed.
+        ItemElement treeLinkElement = getSelectedTreeLinkElement();
+        removeRelationshipList = new ArrayList<>();
+        removeRelationshipParentMachine = null;
+
+        ItemDomainMachineDesign parentMachine = getParentOfSelectedItemInHierarchy();
+        boolean treeResolved = !isScopedByTree() || treeLinkElement != null;
+        if (current != null && parentMachine != null && treeResolved) {
+            removeRelationshipParentMachine = parentMachine;
+            ItemDomainMachineDesignRelationshipBaseControllerUtility controllerUtility = getControllerUtility();
+            removeRelationshipList = controllerUtility.getTreeRelationshipsToRemove(current, parentMachine, current.getParentRelationshipId(), treeLinkElement);
+        }
     }
 
     public void removeMachinedRelatedRelationship() {
-        List<ItemElementRelationship> relationshipsToDestroy = new ArrayList<>();
-        ItemDomainMachineDesign current = getCurrent();
-
-        removeRelationshipHiearchically(current, relationshipsToDestroy, true);
-
-        ItemElementRelationshipController instance = ItemElementRelationshipController.getInstance();
-
-        try {
-            for (ItemElementRelationship ier : relationshipsToDestroy) {
-                instance.destroy(ier);
+        if (removeRelationshipList == null || removeRelationshipList.isEmpty()) {
+            SessionUtility.addWarningMessage("Nothing removed", "The selected relationship was not found. Reset the hierarchy and try again.");
+        } else {
+            try {
+                ItemDomainMachineDesignRelationshipBaseControllerUtility controllerUtility = getControllerUtility();
+                controllerUtility.removeTreeRelationships(removeRelationshipList, getCurrent(), removeRelationshipParentMachine);
+                SessionUtility.addInfoMessage("Success", "Removed " + removeRelationshipList.size() + " relationship(s).");
+            } catch (RuntimeException ex) {
+                LOGGER.error(ex);
+                SessionUtility.addErrorMessage("Error", ex.getMessage());
             }
-        } catch (RuntimeException ex) {
-            LOGGER.error(ex);
-            SessionUtility.addErrorMessage("Error", ex.getMessage());
         }
 
+        removeRelationshipList = null;
+        removeRelationshipParentMachine = null;
         resetListConfigurationVariables();
         resetListDataModel();
     }
 
-    private void removeRelationshipHiearchically(ItemDomainMachineDesign machine, List<ItemElementRelationship> relationshipsToDestroy, boolean first) {
-        ItemElementRelationshipTypeNames relationshipTypeName = getRelationshipTypeName();
-        String relationshipName = relationshipTypeName.getValue();
-        if (first) {
-            // When it goes from control element to machine element
-            List<ItemElementRelationship> itemElementRelationshipList = machine.getItemElementRelationshipList();
-
-            for (int i = 0; i < itemElementRelationshipList.size(); i++) {
-                ItemElementRelationship ier = itemElementRelationshipList.get(i);
-                if (ier.getRelationshipType().getName().equals(relationshipName)) {
-                    ItemDomainMachineDesignBaseTreeNode selectedItemInListTreeTable = getSelectedItemInListTreeTable();
-                    ItemElement element = selectedItemInListTreeTable.getParent().getElement();
-                    Item containedItem = element.getContainedItem();
-                    ItemElement parentSelfElement = containedItem.getSelfElement();
-                    ItemElement secondItemElement = ier.getSecondItemElement();
-
-                    if (parentSelfElement.equals(secondItemElement)) {
-                        itemElementRelationshipList.remove(i);
-                        relationshipsToDestroy.add(ier);
-                        break;
-                    }
-                }
-            }
-        }
-
-        // When it goes from machine element to machine element (children) 
-        List<ItemElementRelationship> itemElementRelationshipList = machine.getItemElementRelationshipList1();
-        for (int i = 0; i < itemElementRelationshipList.size(); i++) {
-            ItemElementRelationship ier = itemElementRelationshipList.get(i);
-            if (ier.getRelationshipType().getName().equals(relationshipName)) {
-                ItemElement firstItemElement = ier.getFirstItemElement();
-                Item parentItem = firstItemElement.getParentItem();
-                ItemDomainMachineDesign parentMachine = (ItemDomainMachineDesign) parentItem;
-                relationshipsToDestroy.add(ier);
-                itemElementRelationshipList.remove(i);
-                removeRelationshipHiearchically(parentMachine, relationshipsToDestroy, false);
-            }
-        }
+    // Relationships listed in the remove dialog.
+    public List<ItemElementRelationship> getRemoveRelationshipList() {
+        return removeRelationshipList;
     }
 
     public void prepareSelectMachinedRelatedByNode() {
         prepareAddNewMachineDesignListConfiguration();
         displaySelectMachineRelatedByCurrent = true;
+        machineRelatedByCurrent = null;
+        selectedMachineRelatedByCurrentNode = null;
+        relationshipTargetChanged();
     }
 
+    // Panel stays open after each add so more relationships can be added.
     public void saveSelectedMachineRelatedByCurrent() {
         if (machineRelatedByCurrent == null) {
             SessionUtility.addWarningMessage("No machine element selected", "Please select machine and try again.");
@@ -161,6 +171,15 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
         }
 
         updateCurrentUsingSelectedItemInTreeTable();
+
+        if (getCurrent() == null) {
+            SessionUtility.addWarningMessage("No node selected", "Select a node in the hierarchy on the left and try again.");
+            return;
+        }
+        if (!isSelectedItemInListTreeViewWriteable()) {
+            SessionUtility.addWarningMessage("Not permitted", "You do not have permission to modify " + getCurrent().getName() + ".");
+            return;
+        }
 
         try {
             performApplyRelationship();
@@ -171,39 +190,102 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
             return;
         }
 
+        // Keep the machine selection tree (and its filters) across the refresh.
+        ItemDomainMachineDesignTreeNode selectionTree = standardMachineDesignRootTreeNode;
+
         update();
 
-        resetListConfigurationVariables();
         resetListDataModel();
+        standardMachineDesignRootTreeNode = selectionTree;
         expandToSelectedTreeNodeAndSelect();
     }
 
     protected void performApplyRelationship() throws InvalidArgument, InvalidObjectState {
         ItemDomainMachineDesignRelationshipBaseControllerUtility controllerUtility = getControllerUtility();
-        controllerUtility.applyRelationship(machineRelatedByCurrent, getCurrent());
+        controllerUtility.applyRelationship(machineRelatedByCurrent, getCurrent(), null, getSelectedTreeLinkElement());
     }
 
-    @Override
-    protected final ItemDomainMachineDesign performItemRedirection(ItemDomainMachineDesign item, String paramString, boolean forceRedirection) {
-        boolean matchEntityType = isMachineDesignAndEntityType(item, getRelationshipMachineEntityType());
-        if (matchEntityType) {
-            setCurrent(item);
-            prepareView(item);
+    public void moveSelectedRelationshipUp() {
+        moveSelectedRelationship(true);
+    }
+
+    public void moveSelectedRelationshipDown() {
+        moveSelectedRelationship(false);
+    }
+
+    // Reorders the selected related node among its siblings in the current tree.
+    private void moveSelectedRelationship(boolean moveUp) {
+        ItemDomainMachineDesignBaseTreeNode selectedNode = getSelectedItemInListTreeTable();
+        if (selectedNode == null || selectedNode.getParent() == null || selectedNode.getParent().getElement() == null) {
+            SessionUtility.addWarningMessage("No relationship selected", "Select a related node and try again.");
+            return;
+        }
+        ItemDomainMachineDesignBaseTreeNode parentNode = selectedNode.getParent();
+        Item childItem = selectedNode.getElement().getContainedItem();
+        Item parentItem = parentNode.getElement().getContainedItem();
+        if (!(childItem instanceof ItemDomainMachineDesign) || !(parentItem instanceof ItemDomainMachineDesign)) {
+            SessionUtility.addWarningMessage("Invalid selection", "Only related machine elements can be moved.");
+            return;
+        }
+        ItemDomainMachineDesign parentMachine = (ItemDomainMachineDesign) parentItem;
+
+        ItemElement treeLinkElement = getSelectedTreeLinkElement();
+        if (isScopedByTree() && treeLinkElement == null) {
+            SessionUtility.addWarningMessage("Invalid selection", "Could not determine the relationship hierarchy of the selected node.");
+            return;
+        }
+
+        ItemDomainMachineDesignRelationshipBaseControllerUtility controllerUtility = getControllerUtility();
+        try {
+            controllerUtility.moveTreeChildRelationship(parentMachine, (ItemDomainMachineDesign) childItem, treeLinkElement, moveUp);
+        } catch (CdbException | RuntimeException ex) {
+            LOGGER.error(ex);
+            SessionUtility.addErrorMessage("Error", ex.getMessage());
+            return;
+        }
+
+        // Swap with the neighboring related node in place to keep expansion state.
+        List<TreeNode> siblings = parentNode.getChildren();
+        int index = siblings.indexOf(selectedNode);
+        int neighborIndex = -1;
+        int step = moveUp ? -1 : 1;
+        for (int i = index + step; i >= 0 && i < siblings.size(); i += step) {
+            if (ItemDomainMachineDesignRelationshipTreeNode.MachineTreeRelationshipConfiguration.RELATIONSHIP_CHILD_NODE_TYPE.equals(siblings.get(i).getType())) {
+                neighborIndex = i;
+                break;
+            }
+        }
+        if (index < 0 || neighborIndex < 0) {
             resetListDataModel();
-            return item;
+            return;
         }
-
-        // Do default action. 
-        return super.performItemRedirection(item, paramString, forceRedirection); //To change body of generated methods, choose Tools | Templates.
+        siblings.remove(index);
+        siblings.add(neighborIndex, selectedNode);
     }
 
-    @Override
-    protected final void prepareEntityView(ItemDomainMachineDesign entity) {
-        processPreRenderList();
-        boolean matchEntityType = isMachineDesignAndEntityType(entity, getRelationshipMachineEntityType());
-        if (matchEntityType) {
-            loadViewModeUrlParameter();
+    protected boolean isScopedByTree() {
+        ItemDomainMachineDesignRelationshipBaseControllerUtility controllerUtility = getControllerUtility();
+        return controllerUtility.isScopedByTree();
+    }
+
+    // Generic relationship tree (top-level node self element) of the selected tree node.
+    protected ItemElement getSelectedTreeLinkElement() {
+        if (!isScopedByTree()) {
+            return null;
         }
+        ItemDomainMachineDesignBaseTreeNode selectedNode = getSelectedItemInListTreeTable();
+        if (selectedNode instanceof ItemDomainMachineDesignRelationshipTreeNode) {
+            return ((ItemDomainMachineDesignRelationshipTreeNode) selectedNode).getTreeLinkElement();
+        }
+        return null;
+    }
+
+    // Hierarchies have no split listView; open the full view page of the item's own domain (linked machines use the standard view).
+    @Override
+    public String listViewForCurrentEntity() {
+        ItemDomainMachineDesign current = getCurrent();
+        String viewPath = current.getItemDomainController().getViewPath();
+        return viewPath + "?id=" + current.getId() + "&faces-redirect=true";
     }
 
     @Override
@@ -218,7 +300,7 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
 
             if (result != null) {
                 ItemDomainMachineDesignRelationshipTreeNode machineDesignTreeRootTreeNode = getMachineDesignTreeRootTreeNode();
-                expandToSpecificMachineDesignItemByRelationship(getRelationshipTypeName(), machineDesignTreeRootTreeNode, result);
+                expandToSpecificMachineDesignItemByRelationship(getRelationshipTypeName(), machineDesignTreeRootTreeNode, result, isScopedByTree());
             }
         }
     }
@@ -245,7 +327,8 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
                 getDefaultDomain(),
                 getEntityDbFacade(),
                 getRelationshipTypeName(),
-                getRelationshipMachineEntityType()
+                getRelationshipMachineEntityType(),
+                isScopedByTree()
         );
 
         return rootTreeNode;
@@ -278,14 +361,6 @@ public abstract class ItemDomainMachineDesignRelationshipBaseController<MachineR
 
     public void setSelectedMachineRelatedByCurrentNode(ItemDomainMachineDesignTreeNode SelectedMachineRelatedByCurrentNode) {
         this.selectedMachineRelatedByCurrentNode = SelectedMachineRelatedByCurrentNode;
-    }
-
-    public ItemDomainMachineDesignRelationshipTreeNode getRemoveMachineDesignRootTreeNode() {
-        return removeMachineDesignRootTreeNode;
-    }
-
-    public void setRemoveMachineDesignRootTreeNode(ItemDomainMachineDesignRelationshipTreeNode removeMachineDesignRootTreeNode) {
-        this.removeMachineDesignRootTreeNode = removeMachineDesignRootTreeNode;
     }
 
     public boolean isDisplaySelectMachineRelatedByCurrent() {

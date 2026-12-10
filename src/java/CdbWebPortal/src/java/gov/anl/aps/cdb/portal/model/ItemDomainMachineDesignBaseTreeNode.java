@@ -129,10 +129,10 @@ public abstract class ItemDomainMachineDesignBaseTreeNode<MachineNodeConfigurati
         List<ItemDomainMachineDesign> results = null;
         ItemDomainMachineDesignFacade designFacade = config.getFacade();
         if (fetchParents) {
-            results = designFacade.fetchRelationshipParentItems(machineElement.getId(), relationshipTypeName.getDbId());
+            results = designFacade.fetchRelationshipParentItems(machineElement.getId(), relationshipTypeName.getDbId(), null, getTreeLinkElementId());
         } else {
             Integer parentRelationshipId = machineElement.getParentRelationshipId();
-            results = designFacade.fetchRelationshipChildrenItems(machineElement.getId(), relationshipTypeName.getDbId(), parentRelationshipId);
+            results = designFacade.fetchRelationshipChildrenItems(machineElement.getId(), relationshipTypeName.getDbId(), parentRelationshipId, getTreeLinkElementId());
         }
 
         for (ItemDomainMachineDesign item : results) {
@@ -145,6 +145,11 @@ public abstract class ItemDomainMachineDesignBaseTreeNode<MachineNodeConfigurati
             }
             super.getChildren().add(node);
         }
+    }
+
+    // Limits relationship loading to one generic relationship tree; null loads all.
+    protected Integer getTreeLinkElementId() {
+        return null;
     }
 
     @Override

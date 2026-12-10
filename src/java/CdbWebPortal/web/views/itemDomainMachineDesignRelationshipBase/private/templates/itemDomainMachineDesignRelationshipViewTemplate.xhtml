@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (c) UChicago Argonne, LLC. All rights reserved.
+See LICENSE file.
+-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:c="jakarta.tags.core"
+                xmlns:p="http://primefaces.org/ui"
+                template="../../../itemDomainMachineDesignBase/private/templates/itemDomainMachineDesignViewTemplate.xhtml">
+
+    <!--
+    Standard machine design view for relationship hierarchy nodes.
+    Optional relationshipName (e.g. Controlled) lists the related machine elements.
+    -->
+
+    <ui:define name="viewPanelGrid">
+        <c:if test="#{empty relationshipName}">
+            <ui:include src="../../../itemDomainMachineDesignBase/private/itemDomainMachineDesignPanelGrid.xhtml" />
+        </c:if>
+        <c:if test="#{not empty relationshipName}">
+            <ui:include src="../itemDomainMachineDesignRelationshipBasePanelGrid.xhtml" />
+        </c:if>
+    </ui:define>
+
+    <!-- No split listView for relationship hierarchies; only link back to the tree. -->
+    <ui:define name="additionalCommonViewActionButtons">
+        <p:commandButton id="#{entityTypeName}ListButton"
+                         value="List" alt="View in tree list" icon="fa fa-sitemap"
+                         onclick="PF('loadingDialog').show()"
+                         action="#{entityController.listForCurrentEntity()}">
+            <p:tooltip for="#{entityTypeName}ListButton" value="View this element in the hierarchy."/>
+        </p:commandButton>
+    </ui:define>
+
+</ui:composition>

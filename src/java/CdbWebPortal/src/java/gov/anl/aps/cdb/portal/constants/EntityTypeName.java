@@ -10,7 +10,8 @@ public enum EntityTypeName {
     deleted("Deleted", EntityTypeName.DELETED_ID),
     power("Power", EntityTypeName.POWER_ID),
     control("Control", EntityTypeName.CONTROL_ID),
-    ioc("IOC", EntityTypeName.IOC_ID);
+    ioc("IOC", EntityTypeName.IOC_ID),
+    relationship("Relationship", EntityTypeName.RELATIONSHIP_ID);
     
     public final static int TEMPLATE_ID = 5;
     public final static int INVENTORY_ID = 7;
@@ -18,6 +19,7 @@ public enum EntityTypeName {
     public final static int POWER_ID = 10;
     public final static int CONTROL_ID = 9;         
     public final static int IOC_ID = 11;
+    public final static int RELATIONSHIP_ID = 12;
 
     private String value;
     private int dbId; 

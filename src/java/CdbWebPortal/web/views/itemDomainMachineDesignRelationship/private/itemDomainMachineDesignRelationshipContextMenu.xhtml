@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (c) UChicago Argonne, LLC. All rights reserved.
+See LICENSE file.
+-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui"
+                template="../../itemDomainMachineDesignBase/private/templates/itemDomainMachineDesignDualColumnListViewTreeContextMenuTemplate.xhtml">
+
+    <ui:define name="contextMenuContents" >
+
+        <!-- Top-level node; defines the hierarchy (e.g. Beam Path). -->
+        <p:contextMenu style="width: 250px;"
+                       for="itemMachineDesignListDataTable"
+                       nodeType="MachineDesign"
+                       id="machineDesignDualViewMachineDesignRelationshipContextMenu"
+                       widgetVar="machineDesignDualViewMachineDesignRelationshipContextMenuWidget">
+            <ui:include src="../../itemDomainMachineDesignRelationshipBase/private/contextMenu/itemDomainMachineDesignRelationshipSimpleAddMenuItem.xhtml"/> 
+
+            <ui:include src="../../itemDomainMachineDesignRelationshipBase/private/contextMenu/itemDomainMachineDesignRelationshipSpecifyRelatedItemMenuItem.xhtml">
+                <ui:param name="addRelatedItemLabel"
+                          value="Specify related node"/> 
+            </ui:include>
+
+            <ui:include src="../../itemDomainMachineDesignBase/private/machineDesignContextMenu/viewDetailsContextMenuItem.xhtml" /> 
+
+            <ui:include src="../../itemDomainMachineDesignBase/private/machineDesignContextMenu/moveToTrashMachineDesignContextMenuItem.xhtml" />
+        </p:contextMenu>
+
+        <!-- Element children of a top-level node (grouping nodes). -->
+        <p:contextMenu style="width: 250px;"
+                       for="itemMachineDesignListDataTable"
+                       nodeType="MachineDesignMember"
+                       id="machineDesignDualViewMachineDesignRelationshipMemberContextMenu"
+                       widgetVar="machineDesignDualViewMachineDesignRelationshipMemberContextMenuWidget"
+                       event="select contextmenu">
+            <ui:include src="../../itemDomainMachineDesignRelationshipBase/private/contextMenu/itemDomainMachineDesignRelationshipSimpleAddMenuItem.xhtml"/> 
+
+            <ui:include src="../../itemDomainMachineDesignRelationshipBase/private/contextMenu/itemDomainMachineDesignRelationshipSpecifyRelatedItemMenuItem.xhtml">
+                <ui:param name="addRelatedItemLabel"
+                          value="Specify related node"/> 
+            </ui:include>
+
+            <ui:include src="../../itemDomainMachineDesignBase/private/machineDesignContextMenu/viewDetailsContextMenuItem.xhtml" /> 
+
+            <!-- Blocked by trash validation while the node still has related machines. -->
+            <ui:include src="../../itemDomainMachineDesignBase/private/machineDesignContextMenu/moveToTrashMachineDesignContextMenuItem.xhtml" />
+        </p:contextMenu>
+
+        <!-- Machine elements linked into the hierarchy. -->
+        <p:contextMenu style="width: 250px;"
+                       for="itemMachineDesignListDataTable"
+                       nodeType="machineDesignRelationshipNode"
+                       id="machineDesignDualViewMachineDesignRelationshipNodeContextMenu"
+                       widgetVar="machineDesignDualViewMachineDesignRelationshipNodeContextMenuWidget"
+                       event="select contextmenu">
+            <ui:include src="../../itemDomainMachineDesignRelationshipBase/private/contextMenu/itemDomainMachineDesignRelationshipSpecifyRelatedItemMenuItem.xhtml">
+                <ui:param name="addRelatedItemLabel"
+                          value="Specify related node"/> 
+            </ui:include>
+
+            <ui:include src="../../itemDomainMachineDesignRelationshipBase/private/contextMenu/itemDomainMachineDesignRelationshipRemoveRelatedItemMenuItem.xhtml">
+                <ui:param name="removeRelatedItemLabel"
+                          value="Remove relationship"/> 
+            </ui:include>
+
+            <p:menuitem value="Move up" 
+                        icon="fa fa-arrow-up"
+                        update="machineDesignDualListViewOutputPanel"
+                        disabled="#{disabledEditContextMenuItemForSelection}"
+                        onclick="PF('loadingDialog').show()"
+                        oncomplete="PF('loadingDialog').hide()"
+                        action="#{entityController.moveSelectedRelationshipUp()}"/> 
+
+            <p:menuitem value="Move down" 
+                        icon="fa fa-arrow-down"
+                        update="machineDesignDualListViewOutputPanel"
+                        disabled="#{disabledEditContextMenuItemForSelection}"
+                        onclick="PF('loadingDialog').show()"
+                        oncomplete="PF('loadingDialog').hide()"
+                        action="#{entityController.moveSelectedRelationshipDown()}"/> 
+            
+            <p:menuitem value="Show in housing hierarchy" 
+                    icon="fa fa-code" 
+                    action="#{entityController.showInHousingHierarchyForSelectedTreeNode()}"/> 
+
+            <ui:include src="../../itemDomainMachineDesignBase/private/machineDesignContextMenu/viewDetailsContextMenuItem.xhtml" /> 
+        </p:contextMenu>                
+    </ui:define>
+
+    <ui:define name="contextMenuSupport">
+        <ui:include src="../../itemDomainMachineDesignRelationshipBase/private/itemDomainMachineDesignRelationshipDestroyRelationshipDialog.xhtml">
+            <ui:param name="relationshipName"
+                      value="machine" /> 
+        </ui:include>
+
+        <ui:include src="../../itemDomainMachineDesignBase/private/itemDomainMachineDesignDualColumnListViewTreeContextMenuMoveToTrashDialog.xhtml"/> 
+    </ui:define>
+
+</ui:composition>

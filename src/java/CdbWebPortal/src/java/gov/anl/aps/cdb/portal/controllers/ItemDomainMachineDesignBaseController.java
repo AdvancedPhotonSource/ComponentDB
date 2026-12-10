@@ -246,6 +246,10 @@ public abstract class ItemDomainMachineDesignBaseController<MachineTreeNode exte
         return isMachineDesignAndEntityType(item, EntityTypeName.power);
     }
 
+    public boolean isItemMachineDesignAndRelationship(Item item) {
+        return isMachineDesignAndEntityType(item, EntityTypeName.relationship);
+    }
+
     public boolean isItemMachineDesignAndControl(Item item) {
         return isMachineDesignAndEntityType(item, EntityTypeName.control);
     }
@@ -282,6 +286,9 @@ public abstract class ItemDomainMachineDesignBaseController<MachineTreeNode exte
             return PortalStyles.machineDesignControlIcon.getValue();
         } else if (isItemMachineDesignAndPower(item)) {
             return PortalStyles.machineDesignPowerIcon.getValue();
+        } else if (isItemMachineDesignAndRelationship(item)) {
+            // Nodes created in a relationship hierarchy, not linked machine design elements.
+            return PortalStyles.machineDesignRelationshipIcon.getValue();
         } else if (isItemMachineDesignAndIOC(item)) {
             return PortalStyles.machineDesignIOCIcon.getValue();
         } else {
@@ -756,9 +763,24 @@ public abstract class ItemDomainMachineDesignBaseController<MachineTreeNode exte
         displayAddMDMoveExistingConfigurationPanel = true;
     }
 
+    /**
+     * Keeps the list tree selectable while a configuration panel is open, so
+     * the right panel can act on each newly selected node.
+     */
+    public boolean isDisplayListConfigurationTreeSelectable() {
+        return false;
+    }
+
+    /**
+     * Called when a list tree node is selected while
+     * {@link #isDisplayListConfigurationTreeSelectable()} is true.
+     */
+    public void listConfigurationTreeNodeSelected() {
+    }
+
     public boolean isDisplayDualViewBlockUI() {
         if (displayListConfigurationView) {
-            if (!displayListViewItemDetailsView) {
+            if (!displayListViewItemDetailsView && !isDisplayListConfigurationTreeSelectable()) {
                 return true;
             }
         }
@@ -1333,6 +1355,17 @@ public abstract class ItemDomainMachineDesignBaseController<MachineTreeNode exte
             ItemElementRelationshipTypeNames relationshipConstant,
             ItemDomainMachineDesignBaseTreeNode machineDesignTreeRootTreeNode,
             ItemDomainMachineDesign item) {
+        return expandToSpecificMachineDesignItemByRelationship(relationshipConstant, machineDesignTreeRootTreeNode, item, false);
+    }
+
+    /**
+     * @param scopeByTree follow parents within a single generic relationship
+     * tree (first one found) instead of across all relationships of the type.
+     */
+    protected ItemDomainMachineDesignBaseTreeNode expandToSpecificMachineDesignItemByRelationship(
+            ItemElementRelationshipTypeNames relationshipConstant,
+            ItemDomainMachineDesignBaseTreeNode machineDesignTreeRootTreeNode,
+            ItemDomainMachineDesign item, boolean scopeByTree) {
 
         Stack<ItemDomainMachineDesign> machineDesingItemStack = new Stack<>();
 
@@ -1341,8 +1374,21 @@ public abstract class ItemDomainMachineDesignBaseController<MachineTreeNode exte
         // Find relationship parents
         int relationshipId = relationshipConstant.getDbId();
         List<ItemDomainMachineDesign> parentRelationshipItems = new ArrayList<>();
+        ItemElement treeLinkElement = null;
 
         while (parentRelationshipItems != null) {
+            if (scopeByTree) {
+                List<ItemElementRelationship> parentRelationships = item.getRelationshipParentRelationships(relationshipId, treeLinkElement);
+                if (parentRelationships.isEmpty()) {
+                    break;
+                }
+                ItemElementRelationship parentRelationship = parentRelationships.get(0);
+                treeLinkElement = parentRelationship.getLinkItemElement();
+                item = (ItemDomainMachineDesign) parentRelationship.getSecondItem();
+                machineDesingItemStack.push(item);
+                continue;
+            }
+
             parentRelationshipItems = itemDomainMachineDesignFacade.fetchRelationshipParentItems(item.getId(), relationshipId);
 
             if (parentRelationshipItems.isEmpty()) {
